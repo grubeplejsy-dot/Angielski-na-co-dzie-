@@ -1,0 +1,48 @@
+name: Wersja w przeglądarce (GitHub Pages)
+
+# Buduje wersję web (dla iPhone'a i komputera) i wystawia ją pod
+# https://grubeplejsy-dot.github.io/Angielski-na-co-dzie-/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Adres strony w podkatalogu
+        run: node -e "const f='app.json',a=require('./'+f);a.expo.experiments={...(a.expo.experiments||{}),baseUrl:'/${{ github.event.repository.name }}'};require('fs').writeFileSync(f,JSON.stringify(a,null,2))"
+      - name: Eksport web
+        run: npx expo export --platform web --output-dir dist
+        env:
+          CI: 1
+          EXPO_OFFLINE: 1
+      - name: Adresy podstron (odświeżenie strony)
+        run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4
