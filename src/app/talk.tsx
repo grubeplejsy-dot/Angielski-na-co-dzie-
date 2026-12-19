@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstan
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AskAi } from '../components/AskAi';
 import { LessonBar } from '../components/LessonBar';
+import { Skalar, TutorSubtitles } from '../components/Skalar';
 import { Btn, Chips, Picture, s as ui, Subtitles, Text } from '../components/ui';
 import { PHRASES, PBY } from '../data/phrases';
 import { QBY, QUESTIONS } from '../data/questions';
@@ -434,9 +435,7 @@ export default function Talk() {
             return (
               <View key={m.id} style={{ flexDirection: 'row', alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '90%', gap: 8, alignItems: 'flex-end' }}>
                 {!me ? (
-                  <View style={[ui.round, { width: 34, height: 34, backgroundColor: t.blue }]}>
-                    <Ionicons name="school" size={18} color="#fff" />
-                  </View>
+                  <Skalar size={38} live={false} />
                 ) : null}
                 <View
                   style={[
@@ -476,7 +475,7 @@ export default function Talk() {
 
         <View style={[{ backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 12, paddingBottom: 12 }, shadow(2)]}>
           <View style={[ui.wrap, { paddingTop: 0 }]}>
-            <Subtitles />
+            <TutorSubtitles />
             {g.mode === 'done' || !g.cur ? (
               kind === 's' ? (
                 <View style={{ flexDirection: 'row', gap: 10 }}>

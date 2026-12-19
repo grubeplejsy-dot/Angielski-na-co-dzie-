@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { AskAi } from '../components/AskAi';
+import { Skalar } from '../components/Skalar';
 import { Btn, Card, Chips, H, IconName, P, s as ui, Text } from '../components/ui';
 import { DICT, LEVELS, WORDS } from '../data/words';
 import { LESSON_MIN, lessonOf, minutes, STEPS } from '../lib/lesson';
@@ -73,7 +74,10 @@ export default function Home() {
       <View style={{ backgroundColor: t.blue, paddingTop: ins.top + 18, paddingBottom: 34, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
         <View style={[ui.wrap, { paddingTop: 0, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#ffffffcc', fontSize: 16, fontWeight: '700' }}>{hello}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Skalar size={46} live={false} />
+              <Text style={{ color: '#ffffffcc', fontSize: 16, fontWeight: '700', flex: 1 }}>{hello} Tu Skalar, Twój lektor.</Text>
+            </View>
             <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', lineHeight: 34, marginVertical: 4 }}>
               {done >= S.goal ? 'Cel na dziś zrobiony!' : done ? 'Jeszcze trochę!' : 'Ćwiczymy angielski?'}
             </Text>
