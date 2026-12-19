@@ -14,6 +14,8 @@ try {
 }
 
 export function canListen(): boolean {
+  // w przeglądarce (wersja na iPhone'a) mikrofon bywa zablokowany: odpowiedzi się wpisuje
+  if (Platform.OS === 'web') return false;
   try {
     return !!M && M.isRecognitionAvailable();
   } catch {
