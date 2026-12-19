@@ -15,7 +15,7 @@ import { useProgress } from '../lib/store';
 import { shadow, useTheme } from '../lib/theme';
 
 type Kind = 'q' | 'p'; // q: pytania po angielsku, p: „jak powiesz po angielsku”
-type Msg = { id: number; from: 'tutor' | 'me'; text?: string; en?: string; img?: string; tone?: 'good' | 'mid' | 'bad' };
+type Msg = { id: number; from: 'tutor' | 'me'; text?: string; en?: string; pl?: string; img?: string; tone?: 'good' | 'mid' | 'bad' };
 type Mode = 'ask' | 'repeat' | 'done';
 type Line = [string, 'en' | 'pl'];
 
@@ -27,11 +27,11 @@ function itemOf(id: string): Item {
     const q = QBY[id];
     return {
       id,
-      ask: [{ from: 'tutor', en: q.q, img: q.img }],
+      ask: [{ from: 'tutor', en: q.q, pl: q.pl, img: q.img }],
       speech: [[q.q, 'en']],
       answers: q.accept,
       model: q.model,
-      hint: `To pytanie znaczy: „${q.pl}”. ${q.hint}`,
+      hint: q.hint,
       reask: [[q.q, 'en']],
       hints: [q.model, ...q.accept.filter(a => !a.includes('*'))],
     };
@@ -418,6 +418,7 @@ export default function Talk() {
                       <Text style={{ color: t.ink, fontSize: 21, fontWeight: '900', flexShrink: 1, lineHeight: 27 }}>{m.en}</Text>
                     </Pressable>
                   ) : null}
+                  {m.pl ? <Text style={{ color: t.mute, fontSize: 16, lineHeight: 22, fontWeight: '600' }}>{m.pl}</Text> : null}
                 </View>
               </View>
             );
