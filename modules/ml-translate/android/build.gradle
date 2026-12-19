@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'pl.angielski'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.mltranslate"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Tłumaczenie w telefonie (Google ML Kit): modele pobierane raz, potem działa bez internetu
+  implementation 'com.google.mlkit:translate:17.0.3'
+}

@@ -19,8 +19,8 @@ export function canListen(): boolean {
   }
 }
 
-/** Słucha jednej wypowiedzi po angielsku. Zwraca rozpoznany tekst (pusty, gdy nic nie usłyszał). */
-export async function listen(onPartial: (t: string) => void, hints: string[] = []): Promise<string> {
+/** Słucha jednej wypowiedzi (domyślnie po angielsku). Zwraca rozpoznany tekst (pusty, gdy nic nie usłyszał). */
+export async function listen(onPartial: (t: string) => void, hints: string[] = [], lang = 'en-US'): Promise<string> {
   if (!M) return '';
   const perm = await M.requestPermissionsAsync();
   if (!perm.granted) throw new Error('no-permission');
@@ -39,7 +39,7 @@ export async function listen(onPartial: (t: string) => void, hints: string[] = [
       M.addListener('end', finish),
       M.addListener('error', finish),
     );
-    M.start({ lang: 'en-US', interimResults: true, continuous: false, contextualStrings: hints.slice(0, 50) });
+    M.start({ lang, interimResults: true, continuous: false, contextualStrings: hints.slice(0, 50) });
   });
 }
 

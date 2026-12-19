@@ -109,6 +109,7 @@ export default function Home() {
           <Tile icon="albums" title="Fiszki" sub={n ? `${n} na dziś` : 'Wszystko zrobione'} bg={t.sky} fg={t.blue} onPress={() => router.navigate('/cards')} />
           <Tile icon="help-circle" title="Quiz" sub="10 pytań" bg={t.sand} fg={t.warn} onPress={() => router.navigate('/quiz')} />
           <Tile icon="create" title="Pisownia" sub="Ułóż lub wpisz" bg={t.mint} fg={t.ok} onPress={() => router.navigate('/spell')} />
+          <Tile icon="language" title="Tłumacz" sub="Rozmowa PL ↔ EN" bg={t.sky} fg={t.blue} onPress={() => router.navigate('/translate')} />
           <Tile icon="book" title="Słownik" sub={`${DICT.length.toLocaleString('pl-PL')} haseł`} bg={t.rose} fg={t.red} onPress={() => router.navigate('/words')} />
         </View>
 

@@ -20,9 +20,9 @@ type Icon = keyof typeof Ionicons.glyphMap;
 const TABS: { name: string; title: string; icon: Icon }[] = [
   { name: 'index', title: 'Start', icon: 'home' },
   { name: 'talk', title: 'Rozmowa', icon: 'chatbubbles' },
+  { name: 'translate', title: 'Tłumacz', icon: 'language' },
   { name: 'cards', title: 'Fiszki', icon: 'albums' },
   { name: 'quiz', title: 'Quiz', icon: 'help-circle' },
-  { name: 'spell', title: 'Pisownia', icon: 'create' },
 ];
 
 function Badges() {
@@ -82,6 +82,7 @@ function AppTabs() {
           }}
         />
       ))}
+      <Tabs.Screen name="spell" options={{ href: null, title: 'Pisownia' }} />
       <Tabs.Screen name="words" options={{ href: null, title: 'Słownik' }} />
     </Tabs>
   );

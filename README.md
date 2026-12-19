@@ -8,6 +8,7 @@ Aplikacja na telefon (Android i iOS) do nauki angielskiego dla wszystkich poziom
 - **Jak to powiedzieć?** Lektor mówi po polsku „Jak powiesz po angielsku…”, a Ty odpowiadasz głosem albo wpisujesz. Gdy odpowiedź jest zła, dostajesz podpowiedź i drugą szansę. Potem lektor pokazuje i czyta poprawną wersję, dodaje skojarzenie do zapamiętania i prosi, żeby powtórzyć. Zwroty, z którymi masz kłopot, wracają jeszcze w tej samej rozmowie i w kolejnych dniach.
 - **Napisy.** Wszystko, co lektor mówi, widać na ekranie, a bieżące słowo jest podświetlone.
 - **Trzy poziomy:** Dla dzieci (z obrazkami), Początkujący, Średni.
+- **Tłumacz rozmów na żywo (Android).** Ty mówisz po polsku, telefon mówi po angielsku; rozmówca odpowiada po angielsku, a Ty słyszysz to po polsku. Tłumaczy w telefonie (Google ML Kit, moduł `modules/ml-translate`), bez opłat, po pobraniu pakietów także offline.
 - **Słownik** z ponad 15 tysiącami haseł i wymową, a 6000 najczęstszych słów można się uczyć w zestawach.
 - **Fiszki** z powtórkami w odstępach (słówka, które umiesz, wracają coraz rzadziej).
 - **Quiz** z czterema odpowiedziami.
