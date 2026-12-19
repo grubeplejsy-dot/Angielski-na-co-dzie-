@@ -10,7 +10,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
 import { askPermission, planReminders } from '../lib/reminders';
 import { loadVoices, setVoices } from '../lib/speech';
@@ -95,6 +95,8 @@ function ReminderSetup() {
 
 function AppTabs() {
   const t = useTheme();
+  // pasek nad systemowymi przyciskami Androida (tryb od krawędzi do krawędzi)
+  const bottom = useSafeAreaInsets().bottom;
   return (
     <Tabs
       screenOptions={{
@@ -106,7 +108,7 @@ function AppTabs() {
         tabBarActiveTintColor: t.red,
         tabBarInactiveTintColor: t.mute,
         tabBarLabelStyle: { fontFamily: 'Nunito_700Bold', fontSize: 12 },
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 64, paddingTop: 6 },
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 64 + bottom, paddingTop: 6, paddingBottom: bottom + 6 },
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
