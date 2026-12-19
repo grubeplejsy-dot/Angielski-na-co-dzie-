@@ -7,6 +7,8 @@ import Svg, { Circle } from 'react-native-svg';
 import { AskAi } from '../components/AskAi';
 import { Btn, Card, Chips, H, IconName, P, s as ui, Text } from '../components/ui';
 import { DICT, LEVELS, WORDS } from '../data/words';
+import { LESSON_MIN, lessonOf, minutes, STEPS } from '../lib/lesson';
+import { askPermission } from '../lib/reminders';
 import { loadVoices, say, VoiceInfo } from '../lib/speech';
 import { addDays, dueList, level, streak, today } from '../lib/srs';
 import { useProgress } from '../lib/store';
@@ -45,6 +47,9 @@ export default function Home() {
   const t = useTheme();
   const ins = useSafeAreaInsets();
   const { S, update, reset } = useProgress();
+  const L = lessonOf(S);
+  const lessonScene = L.scene;
+  const [remNote, setRemNote] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [voices, setVoicesList] = useState<VoiceInfo[] | null>(null);
   useEffect(() => {
@@ -94,9 +99,22 @@ export default function Home() {
       </View>
 
       <View style={[ui.wrap, { marginTop: -18 }]}>
-        <Pressable onPress={() => router.navigate('/talk')} accessibilityRole="button" style={({ pressed }) => [{ backgroundColor: t.red, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow(2)]}>
+        <Pressable onPress={() => router.navigate('/lesson')} accessibilityRole="button" style={({ pressed }) => [{ backgroundColor: L.done ? t.ok : t.red, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow(2)]}>
           <View style={[ui.round, { width: 54, height: 54, backgroundColor: 'rgba(255,255,255,.2)' }]}>
-            <Ionicons name="mic" size={30} color="#fff" />
+            <Ionicons name={L.done ? 'checkmark-done' : 'today'} size={30} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{L.done ? 'Lekcja dnia zaliczona' : L.started ? 'Kontynuuj lekcję dnia' : 'Lekcja dnia'}</Text>
+            <Text style={{ color: '#ffffffdd', fontSize: 15 }}>
+              {L.done ? `${minutes(L.sec)} min nauki dziś. Brawo!` : L.started ? `Krok ${L.step + 1}/${STEPS.length}: ${STEPS[L.step].title} · ${minutes(L.sec)}/${LESSON_MIN} min` : `${LESSON_MIN} minut: słówka, quiz, scenka i rozmowa`}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={26} color="#fff" />
+        </Pressable>
+
+        <Pressable onPress={() => router.navigate('/talk')} accessibilityRole="button" style={({ pressed }) => [{ backgroundColor: t.blue, borderRadius: 24, padding: 16, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] }, shadow(1)]}>
+          <View style={[ui.round, { width: 48, height: 48, backgroundColor: 'rgba(255,255,255,.2)' }]}>
+            <Ionicons name="mic" size={26} color="#fff" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>Porozmawiaj z lektorem</Text>
@@ -110,6 +128,7 @@ export default function Home() {
           <Tile icon="albums" title="Fiszki" sub={n ? `${n} na dziś` : 'Wszystko zrobione'} bg={t.sky} fg={t.blue} onPress={() => router.navigate('/cards')} />
           <Tile icon="help-circle" title="Quiz" sub="10 pytań" bg={t.sand} fg={t.warn} onPress={() => router.navigate('/quiz')} />
           <Tile icon="create" title="Pisownia" sub="Ułóż lub wpisz" bg={t.mint} fg={t.ok} onPress={() => router.navigate('/spell')} />
+          <Tile icon="cafe" title="Scenki" sub="Kawiarnia, lotnisko…" bg={t.sand} fg={t.warn} onPress={() => router.navigate(`/talk?scene=${lessonScene}&k=${Date.now()}` as never)} />
           <Tile icon="language" title="Tłumacz" sub="Rozmowa PL ↔ EN" bg={t.sky} fg={t.blue} onPress={() => router.navigate('/translate')} />
           <Tile icon="book" title="Słownik" sub={`${DICT.length.toLocaleString('pl-PL')} haseł`} bg={t.rose} fg={t.red} onPress={() => router.navigate('/words')} />
         </View>
@@ -163,6 +182,23 @@ export default function Home() {
         <Card style={{ alignItems: 'stretch', gap: 6 }}>
           <Text style={{ color: t.ink, fontSize: 16, fontWeight: '800' }}>Cel dzienny (odpowiedzi)</Text>
           <Chips items={[10, 20, 30, 50].map(g => ({ id: String(g), name: String(g) }))} value={String(S.goal)} onChange={g => update({ goal: Number(g) })} />
+
+          <Text style={{ color: t.ink, fontSize: 16, fontWeight: '800' }}>Codzienne przypomnienie</Text>
+          <Chips
+            items={[{ id: 'off', name: 'Wyłączone' }, ...[8, 12, 16, 18, 20].map(h => ({ id: String(h), name: h + ':00' }))]}
+            value={S.rem == null ? 'off' : String(S.rem)}
+            onChange={async v => {
+              if (v === 'off') {
+                update({ rem: null });
+                setRemNote('');
+                return;
+              }
+              const ok = await askPermission();
+              update({ rem: Number(v) });
+              setRemNote(ok ? `Przypomnę Ci o ${v}:00, jeśli tego dnia jeszcze nie ćwiczyłeś.` : 'Telefon nie pozwala na powiadomienia. Włącz je dla tej aplikacji w ustawieniach Androida.');
+            }}
+          />
+          {remNote ? <P mute style={{ fontSize: 14 }}>{remNote}</P> : null}
 
           <Text style={{ color: t.ink, fontSize: 16, fontWeight: '800' }}>Głos lektora</Text>
           {voices === null ? (

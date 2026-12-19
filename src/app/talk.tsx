@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AskAi } from '../components/AskAi';
+import { LessonBar } from '../components/LessonBar';
 import { Btn, Chips, Picture, s as ui, Subtitles, Text } from '../components/ui';
 import { PHRASES, PBY } from '../data/phrases';
 import { QBY, QUESTIONS } from '../data/questions';
+import { SBY, SCENES, sceneSteps } from '../data/scenes';
 import { canListen, listen, stopListening } from '../lib/listen';
 import { matchAnswer } from '../lib/match';
 import { say, stopSpeaking } from '../lib/speech';
@@ -14,7 +16,7 @@ import { Progress, shuffle, today } from '../lib/srs';
 import { useProgress } from '../lib/store';
 import { shadow, useTheme } from '../lib/theme';
 
-type Kind = 'q' | 'p'; // q: pytania po angielsku, p: „jak powiesz po angielsku”
+type Kind = 'q' | 'p' | 's'; // q: pytania po angielsku, p: „jak powiesz po angielsku”, s: scenki z życia
 type Msg = { id: number; from: 'tutor' | 'me'; text?: string; en?: string; pl?: string; img?: string; tone?: 'good' | 'mid' | 'bad' };
 type Mode = 'ask' | 'repeat' | 'done';
 type Line = [string, 'en' | 'pl'];
@@ -23,8 +25,8 @@ type Line = [string, 'en' | 'pl'];
 type Item = { id: string; ask: Omit<Msg, 'id'>[]; speech: Line[]; answers: string[]; model: string; hint: string; reask: Line[]; tip?: string; hints: string[] };
 
 function itemOf(id: string): Item {
-  if (id.startsWith('q:')) {
-    const q = QBY[id];
+  if (id.startsWith('q:') || id.startsWith('s:')) {
+    const q = id.startsWith('s:') ? SBY[id] : QBY[id];
     return {
       id,
       ask: [{ from: 'tutor', en: q.q, pl: q.pl, img: q.img }],
@@ -52,6 +54,10 @@ function itemOf(id: string): Item {
 
 /** Kolejka: najpierw do powtórki, potem nowe, potem reszta. */
 function buildQueue(S: Progress, kind: Kind, topic: string): string[] {
+  if (kind === 's') {
+    const sc = SCENES.find(x => x.id === topic) ?? SCENES.find(x => x.lvl === S.lvl) ?? SCENES[0];
+    return sceneSteps(sc.id);
+  }
   const t = today();
   const src: { id: string; lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
   const list = src.filter(p => p.lvl === S.lvl && (topic === 'all' || p.topic === topic));
@@ -63,13 +69,15 @@ function buildQueue(S: Progress, kind: Kind, topic: string): string[] {
 
 /** Gotowe pytanie do czatu AI o bieżące zadanie. */
 function aiQuestion(it: Item): string {
-  if (it.id.startsWith('q:')) {
-    const q = QBY[it.id];
+  if (it.id.startsWith('q:') || it.id.startsWith('s:')) {
+    const q = it.id.startsWith('s:') ? SBY[it.id] : QBY[it.id];
     return `Uczę się angielskiego. Ktoś zapytał mnie: "${q.q}". Wyjaśnij po polsku, co znaczy to pytanie i jak mogę na nie odpowiedzieć. Podaj 3 proste, naturalne odpowiedzi z tłumaczeniem.`;
   }
   const p = PBY[it.id];
   return `Uczę się angielskiego. Jak powiedzieć po angielsku "${p.pl}"? Znam wersję "${p.en}". Wyjaśnij po polsku, kiedy się jej używa, podaj inne naturalne sposoby i 3 przykłady.`;
 }
+
+const firstTopicFor = (k: Kind, lvl: string) => (k === 's' ? SCENES.find(x => x.lvl === lvl)?.id ?? 'all' : 'all');
 
 const PRAISE = ['Great!', 'Well done!', 'Perfect!', 'Excellent!', 'Nice!'];
 
@@ -88,7 +96,7 @@ export default function Talk() {
   const scroll = useRef<ScrollViewInstance>(null);
   const nextId = useRef(1);
   // stan rozmowy w refie, żeby asynchroniczne kroki (mówienie, słuchanie) widziały aktualne wartości
-  const G = useRef({ sess: 0, cur: null as Item | null, mode: 'ask' as Mode, tries: 0, queue: [] as string[], good: 0, all: 0, silent: 0, paused: false, listening: false, focused: true, auto: true });
+  const G = useRef({ sess: 0, cur: null as Item | null, mode: 'ask' as Mode, tries: 0, queue: [] as string[], good: 0, all: 0, silent: 0, paused: false, listening: false, focused: true, auto: true, lastId: '' as string | undefined });
   G.current.auto = auto;
   const SRef = useRef(S);
   SRef.current = S;
@@ -149,6 +157,7 @@ export default function Talk() {
     const sess = g.sess;
     const it = itemOf(id);
     g.cur = it;
+    g.lastId = id;
     g.mode = 'ask';
     g.tries = 0;
     bump();
@@ -176,20 +185,43 @@ export default function Talk() {
       bump();
       return;
     }
+    const sc = k === 's' ? SCENES.find(x => x.id === tp) ?? SCENES.find(x => x.lvl === SRef.current.lvl) : undefined;
     const intro: Line =
-      k === 'q'
-        ? ['Cześć! Ja pytam po angielsku, a Ty odpowiadasz po angielsku. Gdy utkniesz, pomogę.', 'pl']
-        : ['Cześć! Ja mówię po polsku, a Ty mówisz to po angielsku.', 'pl'];
+      k === 's' && sc
+        ? [`Scenka: ${sc.title}. Ja jestem ${sc.role}, a Ty ${sc.you}. Odpowiadaj po angielsku.`, 'pl']
+        : k === 'q'
+          ? ['Cześć! Ja pytam po angielsku, a Ty odpowiadasz po angielsku. Gdy utkniesz, pomogę.', 'pl']
+          : ['Cześć! Ja mówię po polsku, a Ty mówisz to po angielsku.', 'pl'];
     add({ from: 'tutor', text: intro[0] });
     ask(first, intro);
   }
 
-  // nowa rozmowa przy zmianie poziomu
+  // wejście z lekcji dnia: ?scene=… albo ?mode=q (k zmienia się przy każdym wejściu)
+  const params = useLocalSearchParams<{ scene?: string; mode?: string; k?: string }>();
+  const lastK = useRef<string | undefined>(undefined);
+
+  // nowa rozmowa przy zmianie poziomu albo wejściu z lekcji
   useEffect(() => {
-    setTopic('all');
-    begin(kind, 'all');
+    if (params.k && params.k !== lastK.current) {
+      lastK.current = params.k;
+      if (params.scene && SCENES.some(x => x.id === params.scene)) {
+        setKind('s');
+        setTopic(params.scene);
+        begin('s', params.scene);
+        return;
+      }
+      if (params.mode === 'q') {
+        setKind('q');
+        setTopic('all');
+        begin('q', 'all');
+        return;
+      }
+    }
+    const tp = firstTopicFor(kind, S.lvl);
+    setTopic(tp);
+    begin(kind, tp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [S.lvl]);
+  }, [S.lvl, params.k]);
 
   // zatrzymaj mówienie i słuchanie, gdy wychodzimy z ekranu
   useFocusEffect(
@@ -219,8 +251,9 @@ export default function Talk() {
       g.mode = 'done';
       g.cur = null;
       bump();
-      add({ from: 'tutor', text: `Koniec tej serii! Za pierwszym razem dobrze: ${g.good} z ${g.all}.`, tone: 'good' });
-      await speak([['Koniec tej serii! Świetna robota.', 'pl']], sess);
+      const scene = g.queue.length === 0 && g.lastId?.startsWith('s:');
+      add({ from: 'tutor', text: `${scene ? 'Koniec scenki!' : 'Koniec tej serii!'} Za pierwszym razem dobrze: ${g.good} z ${g.all}.`, tone: 'good' });
+      await speak([[scene ? 'Brawo, scenka zaliczona!' : 'Koniec tej serii! Świetna robota.', 'pl']], sess);
       return;
     }
     ask(n);
@@ -228,6 +261,7 @@ export default function Talk() {
 
   /** Ten punkt wraca jeszcze w tej rozmowie, za kilka pytań. */
   const again = (id: string) => {
+    if (id.startsWith('s:')) return; // w scence trzymamy kolejność
     const q = G.current.queue;
     G.current.queue = [...q.slice(0, 3), id, ...q.slice(3)];
   };
@@ -285,12 +319,13 @@ export default function Talk() {
     }
 
     if (m.score === 1) {
+      // zrozumiałe, tylko forma nie ta: bez wykładu z gramatyki, pokazujemy poprawną wersję i lecimy dalej
+      if (g.tries === 0) g.good++;
       grade(it.id, 1);
-      const parts = ['Prawie!'];
-      if (m.missing.length) parts.push('Zabrakło: „' + m.missing.join(' ') + '”.');
-      else if (m.extra.length) parts.push('Niepotrzebne: „' + m.extra.join(' ') + '”.');
-      parts.push('Lepiej powiedzieć:');
-      await reveal(it, parts.join(' '), sess);
+      const fix = m.target.includes('*') ? it.model : m.target.charAt(0).toUpperCase() + m.target.slice(1);
+      add({ from: 'tutor', text: 'OK, rozumiem Cię! 👍 Poprawnie byłoby tak:', en: fix, tone: 'mid' });
+      if (it.tip) add({ from: 'tutor', text: 'Jak zapamiętać: ' + it.tip });
+      if (await speak([['OK, rozumiem Cię! Poprawnie byłoby tak:', 'pl'], [fix, 'en']], sess)) next();
       return;
     }
 
@@ -343,28 +378,33 @@ export default function Talk() {
 
   const g = G.current;
   const topics = useMemo(() => {
+    if (kind === 's') return SCENES.filter(x => x.lvl === S.lvl).map(x => ({ id: x.id, name: x.img + ' ' + x.title }));
     const src: { lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
     const ts = [...new Set(src.filter(p => p.lvl === S.lvl).map(p => p.topic))];
     return [{ id: 'all', name: 'Wszystkie tematy' }, ...ts.map(x => ({ id: x, name: x }))];
   }, [S.lvl, kind]);
 
   const MODES: [Kind, string][] = [
-    ['q', 'Pytania po angielsku'],
+    ['q', 'Pytania'],
+    ['s', 'Scenki'],
     ['p', 'Jak to powiedzieć?'],
   ];
+  const firstTopic = (k: Kind) => firstTopicFor(k, S.lvl);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
         <View style={[ui.wrap, { paddingTop: 10, paddingBottom: 0 }]}>
+          <LessonBar here={['scene', 'talk']} />
           <View style={{ flexDirection: 'row', backgroundColor: t.soft, borderRadius: 16, padding: 4, marginBottom: 8 }}>
             {MODES.map(([k, l]) => (
               <Pressable
                 key={k}
                 onPress={() => {
+                  const tp = firstTopic(k);
                   setKind(k);
-                  setTopic('all');
-                  begin(k, 'all');
+                  setTopic(tp);
+                  begin(k, tp);
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: kind === k }}
@@ -434,7 +474,24 @@ export default function Talk() {
           <View style={[ui.wrap, { paddingTop: 0 }]}>
             <Subtitles />
             {g.mode === 'done' || !g.cur ? (
-              <Btn icon="refresh" title="Zacznij nową rozmowę" onPress={() => begin()} />
+              kind === 's' ? (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Btn kind="alt" icon="refresh" title="Jeszcze raz" onPress={() => begin()} />
+                  <Btn
+                    icon="arrow-forward"
+                    title="Następna scenka"
+                    onPress={() => {
+                      const list = SCENES.filter(x => x.lvl === S.lvl);
+                      const i = list.findIndex(x => x.id === topic);
+                      const nx = list[(i + 1) % list.length]?.id ?? topic;
+                      setTopic(nx);
+                      begin('s', nx);
+                    }}
+                  />
+                </View>
+              ) : (
+                <Btn icon="refresh" title="Zacznij nową rozmowę" onPress={() => begin()} />
+              )
             ) : (
               <>
                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>

@@ -4,6 +4,10 @@ Aplikacja na telefon (Android i iOS) do nauki angielskiego dla wszystkich poziom
 
 ## Co potrafi
 
+- **Lekcja dnia (15 minut)**: fiszki, quiz, scenka z życia, pisownia i rozmowa po kolei, z licznikiem czasu.
+- **Scenki z życia**: lektor gra kelnera, celnika, lekarza…, a Ty prowadzisz rozmowę (src/data/scenes.ts).
+- **Codzienne przypomnienie** o wybranej godzinie z aktualną serią dni (expo-notifications).
+- Bez wykładów z gramatyki: zrozumiała odpowiedź w złej formie jest zaliczana, a lektor pokazuje poprawną wersję.
 - **Rozmowa po angielsku.** Lektor zadaje pytanie po angielsku, Ty odpowiadasz po angielsku. Gdy utkniesz, tłumaczy pytanie i podpowiada początek odpowiedzi, a potem podsuwa przykładową odpowiedź do powtórzenia. W trybie „bez rąk” aplikacja sama zaczyna słuchać, gdy lektor skończy mówić.
 - **Jak to powiedzieć?** Lektor mówi po polsku „Jak powiesz po angielsku…”, a Ty odpowiadasz głosem albo wpisujesz. Gdy odpowiedź jest zła, dostajesz podpowiedź i drugą szansę. Potem lektor pokazuje i czyta poprawną wersję, dodaje skojarzenie do zapamiętania i prosi, żeby powtórzyć. Zwroty, z którymi masz kłopot, wracają jeszcze w tej samej rozmowie i w kolejnych dniach.
 - **Napisy.** Wszystko, co lektor mówi, widać na ekranie, a bieżące słowo jest podświetlone.

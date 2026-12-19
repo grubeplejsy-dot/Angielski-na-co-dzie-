@@ -36,7 +36,7 @@ export default function Spell() {
 
   if (!w)
     return (
-      <Screen>
+      <Screen lesson="spell">
         <Done title="Koniec pisowni" good={R.good} total={R.list.length} note="Słowa napisane bez błędu." onAgain={() => set(newRound(S))} />
       </Screen>
     );
@@ -75,7 +75,7 @@ export default function Spell() {
   };
 
   return (
-    <Screen>
+    <Screen lesson="spell">
       <Bar value={R.i / R.list.length} label={`${R.i + 1}/${R.list.length}`} />
       <Chips<Mode> items={[{ id: 'tiles', name: 'Ułóż z liter' }, { id: 'type', name: 'Wpisz' }]} value={mode} onChange={setMode} />
       <CatChips />

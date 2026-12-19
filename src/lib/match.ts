@@ -60,7 +60,7 @@ export function matchAnswer(said: string, answers: string[]): Match {
       bestRatio = ratio;
       const sSet = new Set(s), tSet = new Set(fixed);
       best = {
-        score: ratio < 0.13 ? 2 : ratio <= 0.34 ? 1 : 0,
+        score: ratio < 0.13 ? 2 : ratio <= 0.45 ? 1 : 0,
         target: a,
         missing: fixed.filter(w => !sSet.has(w)),
         extra: t.includes('*') ? [] : s.filter(w => !tSet.has(w)),

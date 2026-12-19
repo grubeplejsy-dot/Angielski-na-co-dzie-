@@ -7,13 +7,20 @@ import { say, useSpeaking } from '../lib/speech';
 import { useProgress } from '../lib/store';
 import { shadow, useTheme } from '../lib/theme';
 import { Text } from './Text';
+import { LessonBar } from './LessonBar';
+import type { StepKey } from '../lib/lesson';
 
 export { Text };
 export type IconName = keyof typeof Ionicons.glyphMap;
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = true, lesson }: { children: ReactNode; scroll?: boolean; lesson?: StepKey }) {
   const t = useTheme();
-  const body = <View style={s.wrap}>{children}</View>;
+  const body = (
+    <View style={s.wrap}>
+      {lesson ? <LessonBar here={lesson} /> : null}
+      {children}
+    </View>
+  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['left', 'right']}>
       {scroll ? (

@@ -5,14 +5,16 @@ import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
 import { useFonts } from 'expo-font';
+import { usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text } from '../components/Text';
+import { askPermission, planReminders } from '../lib/reminders';
 import { loadVoices, setVoices } from '../lib/speech';
-import { streak } from '../lib/srs';
+import { streak, today } from '../lib/srs';
 import { ProgressProvider, useProgress } from '../lib/store';
 import { useTheme } from '../lib/theme';
 
@@ -54,6 +56,43 @@ function VoiceSetup() {
   return null;
 }
 
+const PRACTICE = ['/cards', '/quiz', '/spell', '/talk'];
+
+/** Liczy czas nauki: co 15 s, gdy aplikacja jest na wierzchu i otwarte jest ćwiczenie. */
+function StudyTimer() {
+  const { tick, loaded } = useProgress();
+  const path = usePathname();
+  const pathRef = useRef(path);
+  pathRef.current = path;
+  useEffect(() => {
+    if (!loaded) return;
+    const id = setInterval(() => {
+      if (AppState.currentState === 'active' && PRACTICE.some(p => pathRef.current.startsWith(p))) tick(15);
+    }, 15000);
+    return () => clearInterval(id);
+  }, [loaded, tick]);
+  return null;
+}
+
+/** Przypomnienia: domyślnie o 18:00; plan odświeżany, gdy zmienia się seria. */
+function ReminderSetup() {
+  const { S, loaded, update } = useProgress();
+  const learnedToday = !!S.days[today()];
+  const st = streak(S);
+  useEffect(() => {
+    if (!loaded) return;
+    if (S.rem === undefined) {
+      update({ rem: 18 });
+      askPermission().then(() => {});
+      return;
+    }
+    const id = setTimeout(() => planReminders(S), 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, S.rem, learnedToday, st]);
+  return null;
+}
+
 function AppTabs() {
   const t = useTheme();
   return (
@@ -84,6 +123,7 @@ function AppTabs() {
       ))}
       <Tabs.Screen name="spell" options={{ href: null, title: 'Pisownia' }} />
       <Tabs.Screen name="words" options={{ href: null, title: 'Słownik' }} />
+      <Tabs.Screen name="lesson" options={{ href: null, title: 'Lekcja dnia' }} />
     </Tabs>
   );
 }
@@ -96,6 +136,8 @@ export default function Layout() {
       <ProgressProvider>
         <StatusBar style="light" />
         <VoiceSetup />
+        <StudyTimer />
+        <ReminderSetup />
         <AppTabs />
       </ProgressProvider>
     </SafeAreaProvider>

@@ -31,7 +31,7 @@ export default function Cards() {
 
   if (!round.q.length)
     return (
-      <Screen>
+      <Screen lesson="cards">
         <H>Na dziś wszystko</H>
         <P mute style={{ marginBottom: 14 }}>W tym zestawie nie ma fiszek do powtórki. Wybierz inny zestaw albo dodaj nowe słówka.</P>
         <CatChips />
@@ -48,7 +48,7 @@ export default function Cards() {
 
   if (round.i >= round.q.length)
     return (
-      <Screen>
+      <Screen lesson="cards">
         <Done title="Koniec fiszek" good={round.good} total={round.total} note="Tyle razy odpowiedziałeś „umiem”." onAgain={() => setKey('')} />
       </Screen>
     );
@@ -68,7 +68,7 @@ export default function Cards() {
   }
 
   return (
-    <Screen>
+    <Screen lesson="cards">
       <Bar value={round.i / round.q.length} label={`${round.i + 1}/${round.q.length}`} />
       <Card style={{ minHeight: 320, justifyContent: 'center', borderRadius: 30 }}>
         <Tag text={isNew ? 'Nowe słówko' : w.cat} color={isNew ? t.sand : t.sky} />

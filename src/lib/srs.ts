@@ -10,6 +10,9 @@ export type Progress = {
   cat: string;
   lvl: Level;
   voice?: string; // wybrany angielski głos
+  ls?: { d: string; step: number; scene: string }; // lekcja dnia
+  tm?: { d: string; s: number }; // sekundy nauki dzisiaj
+  rem?: number | null; // godzina przypomnienia, null = wyłączone
   t: number;
 };
 
@@ -38,7 +41,7 @@ export function applyGrade(S: Progress, id: string, q: Grade): Progress {
   let p = S.p[id];
   if (!p) {
     p = [0, t, 0];
-    if (!id.startsWith('z:')) nw = { d: t, n: (S.nw.d === t ? S.nw.n : 0) + 1 };
+    if (!/^[zqs]:/.test(id)) nw = { d: t, n: (S.nw.d === t ? S.nw.n : 0) + 1 };
   }
   let b = p[0];
   if (q === 0) b = 1;

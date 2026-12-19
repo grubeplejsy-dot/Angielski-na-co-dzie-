@@ -36,7 +36,7 @@ export default function Quiz() {
 
   if (R.i >= R.list.length)
     return (
-      <Screen>
+      <Screen lesson="quiz">
         <Done title="Koniec quizu" good={R.good} total={R.list.length} note="Dobre odpowiedzi w tej rundzie." onAgain={() => set(newRound(S))} />
       </Screen>
     );
@@ -53,7 +53,7 @@ export default function Quiz() {
   }
 
   return (
-    <Screen>
+    <Screen lesson="quiz">
       <Bar value={R.i / R.list.length} label={`${R.i + 1}/${R.list.length}`} />
       <CatChips />
       <Card style={{ minHeight: 170, justifyContent: 'center' }}>
