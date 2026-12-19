@@ -103,13 +103,12 @@ export default function Translator() {
     setHeard('');
     if (G.current.sess !== sess) return;
     if (!said.trim()) {
-      G.current.silent++;
-      if (G.current.silent >= 2 || !G.current.auto) {
+      // cisza: słuchamy dalej, dopóki ktoś nie zacznie mówić albo nie stukniesz „stop”
+      if (!G.current.focused) {
         setTurn(null);
-        setMsg('Nic nie słyszę. Stuknij przycisk osoby, która mówi.');
         return;
       }
-      hear(lang);
+      setTimeout(() => G.current.sess === sess && hear(lang), 150);
       return;
     }
     G.current.silent = 0;

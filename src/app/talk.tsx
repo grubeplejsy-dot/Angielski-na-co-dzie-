@@ -133,12 +133,11 @@ export default function Talk() {
     setHeard('');
     if (G.current.sess !== sess) return;
     if (!said.trim()) {
-      g.silent++;
-      if (g.silent >= 2 || g.paused) {
+      // cisza: mikrofon zostaje włączony, możesz się spokojnie zastanowić
+      if (g.paused || !g.focused || !g.auto) {
         g.paused = true;
-        if (g.silent >= 2) add({ from: 'tutor', text: 'Nic nie słyszę. Stuknij mikrofon, kiedy będziesz gotowy.' });
         bump();
-      } else hear(sess);
+      } else setTimeout(() => G.current.sess === sess && hear(sess), 150);
       return;
     }
     g.silent = 0;
@@ -487,7 +486,7 @@ export default function Talk() {
                 </View>
                 {mic ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 10 }}>
-                    <Text style={{ color: t.mute, fontSize: 14, flexShrink: 1 }}>{auto ? 'Bez rąk: słucham sam, gdy lektor skończy' : 'Bez rąk wyłączone: stukaj mikrofon'}</Text>
+                    <Text style={{ color: t.mute, fontSize: 14, flexShrink: 1 }}>{auto ? 'Bez rąk: mikrofon słucha cały czas, nie spiesz się' : 'Bez rąk wyłączone: stukaj mikrofon'}</Text>
                     <Switch
                       value={auto}
                       onValueChange={v => {
