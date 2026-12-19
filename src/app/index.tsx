@@ -16,7 +16,6 @@ import { useProgress } from '../lib/store';
 import { shadow, useTheme } from '../lib/theme';
 
 const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
-const LVL_ICON: Record<string, IconName> = { kids: 'happy', start: 'leaf', mid: 'rocket' };
 
 function Ring({ value, size = 120 }: { value: number; size?: number }) {
   const r = size / 2 - 10;
@@ -152,7 +151,7 @@ export default function Home() {
             return (
               <Pressable key={l.id} onPress={() => update({ lvl: l.id, cat: 'all' })} accessibilityRole="button" accessibilityState={{ selected: on }} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, backgroundColor: t.card, borderWidth: 2, borderColor: on ? t.blue : 'transparent' }, shadow(on ? 1 : 0.5)]}>
                 <View style={[ui.round, { width: 46, height: 46, backgroundColor: on ? t.blue : t.soft }]}>
-                  <Ionicons name={LVL_ICON[l.id]} size={24} color={on ? '#fff' : t.mute} />
+                  {l.id === 'kids' ? <Ionicons name="happy" size={24} color={on ? '#fff' : t.mute} /> : <Text style={{ color: on ? '#fff' : t.mute, fontWeight: '900', fontSize: 17 }}>{l.short}</Text>}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.ink, fontSize: 17, fontWeight: '800' }}>{l.name}</Text>

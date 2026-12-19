@@ -13,10 +13,11 @@ export type Progress = {
   ls?: { d: string; step: number; scene: string }; // lekcja dnia
   tm?: { d: string; s: number }; // sekundy nauki dzisiaj
   rem?: number | null; // godzina przypomnienia, null = wyłączone
+  qn?: number; // pytań w rundzie quizu
   t: number;
 };
 
-export const INITIAL: Progress = { p: {}, days: {}, xp: 0, nw: { d: '', n: 0 }, goal: 20, cat: 'all', lvl: 'start', t: 0 };
+export const INITIAL: Progress = { p: {}, days: {}, xp: 0, nw: { d: '', n: 0 }, goal: 20, cat: 'all', lvl: 'a1', t: 0 };
 export const INT = [0, 1, 3, 7, 14, 30, 60];
 export const NEW_PER_DAY = 10;
 export type Grade = 0 | 1 | 2; // 0 źle, 1 trudne, 2 dobrze

@@ -1,4 +1,4 @@
-import { Level } from './words';
+import { CLevel as Level } from './words';
 
 /**
  * Zwroty do rozmowy z lektorem.
@@ -90,8 +90,41 @@ const MID: Raw[] = [
   { topic: 'Sprawy i problemy', pl: 'Nie ma sprawy, zdarza się.', en: 'No worries, it happens.', alt: ["Don't worry, it happens.", 'No problem, it happens.', 'Never mind, it happens.'], hint: 'No worries, it…', tip: 'Happen to „zdarzać się”.' },
 ];
 
+const B2: Raw[] = [
+  { topic: 'Dyskusja', pl: 'Rozumiem twój punkt widzenia, ale…', en: 'I see your point, but…', alt: ['I see what you mean, but…', 'I understand your point, but…'], hint: 'I see your…', tip: 'Point to tu „punkt widzenia”, nie kropka.' },
+  { topic: 'Dyskusja', pl: 'Z jednej strony to tańsze, z drugiej wolniejsze.', en: "On the one hand it's cheaper, on the other hand it's slower.", alt: ['On the one hand it is cheaper, on the other hand it is slower.'], hint: 'On the one hand…, on the other hand…', tip: 'Dosłownie „z jednej ręki, z drugiej ręki”.' },
+  { topic: 'Dyskusja', pl: 'Nie o to mi chodziło.', en: "That's not what I meant.", alt: ['That is not what I meant.', "I didn't mean that."], hint: "That's not what I…", tip: 'Meant to przeszła forma „mean”.' },
+  { topic: 'Praca', pl: 'Czy moglibyśmy przejść do konkretów?', en: 'Could we get down to business?', alt: ['Can we get down to business?', 'Shall we get down to business?'], hint: 'Could we get down to…?', tip: '„Get down to business” to zabrać się do rzeczy.' },
+  { topic: 'Praca', pl: 'Mam dużo na głowie.', en: 'I have a lot on my plate.', alt: ["I've got a lot on my plate.", 'I have a lot on my mind.'], hint: 'I have a lot on my…', tip: 'Po angielsku sprawy leżą „na talerzu” (plate).' },
+  { topic: 'Praca', pl: 'Bądźmy w kontakcie.', en: "Let's keep in touch.", alt: ["Let's stay in touch.", 'Keep in touch.'], hint: "Let's keep in…", tip: 'Touch to dotyk, czyli „bądźmy w dotyku”.' },
+  { topic: 'Problemy', pl: 'Obawiam się, że zaszło nieporozumienie.', en: "I'm afraid there's been a misunderstanding.", alt: ['I am afraid there has been a misunderstanding.', "I think there's been a misunderstanding."], hint: "I'm afraid there's been a…", tip: '„I’m afraid” to grzeczne „niestety”, nie „boję się”.' },
+  { topic: 'Problemy', pl: 'To nie wchodzi w grę.', en: "That's out of the question.", alt: ['That is out of the question.', "It's out of the question."], hint: "That's out of the…", tip: 'Dosłownie „poza pytaniem”, czyli nawet nie ma o czym mówić.' },
+];
+
+const C1: Raw[] = [
+  { topic: 'Niuanse', pl: 'Szczerze mówiąc, mam mieszane uczucia.', en: 'To be honest, I have mixed feelings.', alt: ["To be honest, I've got mixed feelings.", 'Honestly, I have mixed feelings.'], hint: 'To be honest, I have mixed…', tip: 'Mixed feelings to dosłownie „wymieszane uczucia”.' },
+  { topic: 'Niuanse', pl: 'Nie owijajmy w bawełnę.', en: "Let's not beat around the bush.", alt: ["Let's not beat about the bush.", "Don't beat around the bush."], hint: "Let's not beat around the…", tip: 'Po angielsku „bije się wokół krzaka”.' },
+  { topic: 'Niuanse', pl: 'To nie moja bajka.', en: "It's not my cup of tea.", alt: ["It isn't my cup of tea.", "That's not my cup of tea."], hint: "It's not my cup of…", tip: 'Brytyjczycy mówią o filiżance herbaty.' },
+  { topic: 'Niuanse', pl: 'Lepiej dmuchać na zimne.', en: 'Better safe than sorry.', hint: 'Better safe than…', tip: 'Lepiej być bezpiecznym, niż potem żałować.' },
+  { topic: 'Praca', pl: 'Pomyślmy o tym nieszablonowo.', en: "Let's think outside the box.", alt: ['We need to think outside the box.'], hint: "Let's think outside the…", tip: 'Myśleć „poza pudełkiem”, czyli poza schematem.' },
+  { topic: 'Praca', pl: 'Wrócę do ciebie z odpowiedzią do piątku.', en: "I'll get back to you by Friday.", alt: ['I will get back to you by Friday.', "I'll let you know by Friday."], hint: "I'll get back to you by…", tip: 'By Friday to „najpóźniej do piątku”.' },
+  { topic: 'Praca', pl: 'Jesteśmy w tej samej sytuacji.', en: "We're in the same boat.", alt: ['We are in the same boat.'], hint: "We're in the same…", tip: 'Wszyscy siedzimy „w jednej łodzi”, jak po polsku.' },
+  { topic: 'Rozmowa', pl: 'Skoro już o tym mowa…', en: 'Speaking of which…', alt: ['Now that you mention it…', 'While we are on the subject…'], hint: 'Speaking of…', tip: 'Świetne do zmiany tematu w rozmowie.' },
+];
+
+const C2: Raw[] = [
+  { topic: 'Idiomy', pl: 'Trafiłeś w sedno.', en: 'You hit the nail on the head.', alt: ["You've hit the nail on the head."], hint: 'You hit the nail on the…', tip: 'Uderzyć gwóźdź prosto w główkę.' },
+  { topic: 'Idiomy', pl: 'Nie ma co płakać nad rozlanym mlekiem.', en: "There's no use crying over spilt milk.", alt: ["It's no use crying over spilt milk.", 'No use crying over spilt milk.'], hint: "There's no use crying over…", tip: 'Prawie jak po polsku, tylko mleko jest „spilt”.' },
+  { topic: 'Idiomy', pl: 'Wyszło szydło z worka.', en: 'The cat is out of the bag.', alt: ["The cat's out of the bag."], hint: 'The cat is out of the…', tip: 'U nich z worka wychodzi kot, nie szydło.' },
+  { topic: 'Idiomy', pl: 'To było o włos.', en: 'That was a close call.', alt: ['That was close.', 'That was a near miss.'], hint: 'That was a close…', tip: 'Close call to „bliskie wezwanie”, czyli prawie się nie udało.' },
+  { topic: 'Styl', pl: 'Biorąc wszystko pod uwagę, to był dobry rok.', en: 'All things considered, it was a good year.', alt: ['All in all, it was a good year.', 'On the whole, it was a good year.'], hint: 'All things considered…', tip: 'Elegancki początek podsumowania.' },
+  { topic: 'Styl', pl: 'Nie chcę się narzucać, ale…', en: "I don't mean to impose, but…", alt: ["I don't want to impose, but…", "I don't mean to intrude, but…"], hint: "I don't mean to…", tip: 'Impose to „narzucać się”.' },
+  { topic: 'Styl', pl: 'Śmiem twierdzić, że się mylisz.', en: "I'd venture to say you're mistaken.", alt: ["I would venture to say you are mistaken.", "I'd go so far as to say you're wrong."], hint: "I'd venture to say…", tip: 'Venture to „odważyć się”, jak w słowie „przygoda” (adventure).' },
+  { topic: 'Styl', pl: 'Co się odwlecze, to nie uciecze.', en: 'Good things come to those who wait.', alt: ['All good things come to those who wait.'], hint: 'Good things come to those who…', tip: 'Dobre rzeczy przychodzą do tych, którzy czekają.' },
+];
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 const tag = (lvl: Level, list: Raw[]): Phrase[] => list.map(p => ({ ...p, lvl, id: 'z:' + lvl + ':' + slug(p.en) }));
 
-export const PHRASES: Phrase[] = [...tag('kids', KIDS), ...tag('start', START), ...tag('mid', MID)];
+export const PHRASES: Phrase[] = [...tag('kids', KIDS), ...tag('start', START), ...tag('mid', MID), ...tag('b2', B2), ...tag('c1', C1), ...tag('c2', C2)];
 export const PBY: Record<string, Phrase> = Object.fromEntries(PHRASES.map(p => [p.id, p]));

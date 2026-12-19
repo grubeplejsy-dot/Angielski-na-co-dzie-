@@ -26,7 +26,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       .then(raw => {
         if (raw) {
           const s = JSON.parse(raw);
-          if (s && s.p) setS({ ...INITIAL, ...s });
+          if (s && s.p) {
+            // dawne poziomy: początkujący → A1, średni → B1
+            const lvl = s.lvl === 'start' ? 'a1' : s.lvl === 'mid' ? 'b1' : s.lvl;
+            const ok = ['kids', 'a1', 'a2', 'b1', 'b2', 'c1', 'c2'].includes(lvl);
+            setS({ ...INITIAL, ...s, lvl: ok ? lvl : 'a1', cat: ok && lvl === s.lvl ? s.cat : 'all' });
+          }
         }
       })
       .catch(() => {})

@@ -1,4 +1,9 @@
-export type Level = 'kids' | 'start' | 'mid';
+/** Poziom ucznia: dla dzieci albo A1–C2 (CEFR). */
+export type Level = 'kids' | 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2';
+/** Poziom treści: dawne 'start' pasuje do A1 i A2, 'mid' do B1 i B2. */
+export type CLevel = Level | 'start' | 'mid';
+export const fits = (item: CLevel, user: Level) =>
+  item === user || (item === 'start' && (user === 'a1' || user === 'a2')) || (item === 'mid' && (user === 'b1' || user === 'b2'));
 export type Word = { id: string; en: string; pl: string; ex: string; cat: string; lvl: Level; img?: string };
 
 /**
@@ -972,21 +977,38 @@ const RAW_MID: Omit<Word, 'id' | 'lvl'>[] = [
 
 const slug = (en: string) => en.toLowerCase().replace(/[^a-z]+/g, '-');
 const IMG: Record<string, string> = {"red": "🍎", "blue": "🔵", "green": "🐸", "yellow": "🌞", "black": "🐈‍⬛", "white": "⛄", "pink": "🌸", "orange": "🥕", "dog": "🐶", "cat": "🐱", "horse": "🐴", "bird": "🐦", "fish": "🐟", "mouse": "🐭", "rabbit": "🐰", "cow": "🐮", "one": "1️⃣", "two": "2️⃣", "three": "3️⃣", "four": "4️⃣", "five": "5️⃣", "six": "6️⃣", "seven": "7️⃣", "ten": "🔟", "school": "🏫", "teacher": "🧑‍🏫", "ball": "⚽", "book": "📖", "pencil": "✏️", "toy": "🧸", "play": "🤹", "mum": "👩", "dad": "👨", "bread": "🍞", "water": "💧", "apple": "🍏", "cheese": "🧀", "chicken": "🍗", "coffee": "☕", "tea": "🍵", "milk": "🥛", "egg": "🥚", "potato": "🥔", "house": "🏠", "kitchen": "🍳", "bed": "🛏️", "key": "🔑", "chair": "🪑", "door": "🚪", "window": "🪟", "garden": "🌻", "airport": "✈️", "ticket": "🎫", "train": "🚆", "passport": "🛂", "hotel": "🏨", "map": "🗺️", "doctor": "🩺", "medicine": "💊", "head": "🙂", "hand": "✋", "leg": "🦵", "eye": "👁️"};
-const tag = (lvl: Level, list: Omit<Word, 'id' | 'lvl'>[]): Word[] =>
-  list.map(w => ({ ...w, lvl, id: lvl + ':' + slug(w.en), img: lvl === 'mid' ? undefined : IMG[w.en] }));
+const RANK: Record<string, number> = {};
+for (const [en, , , r] of DICT) if (r && !RANK[en.toLowerCase()]) RANK[en.toLowerCase()] = r;
+/** Poziom słowa wg częstości: A1 do 600, A2 do 1500, B1 do 3000, B2 do 5000, C1 do 9000, dalej C2. */
+export const byRank = (r: number): Level => (!r ? 'c2' : r <= 600 ? 'a1' : r <= 1500 ? 'a2' : r <= 3000 ? 'b1' : r <= 5000 ? 'b2' : r <= 9000 ? 'c1' : 'c2');
+const tag = (src: 'kids' | 'start' | 'mid', list: Omit<Word, 'id' | 'lvl'>[]): Word[] =>
+  list.map(w => {
+    const r = RANK[w.en.toLowerCase()] || 0;
+    const lvl: Level = src === 'kids' ? 'kids' : src === 'start' ? (!r || r <= 600 ? 'a1' : 'a2') : r > 3000 ? 'b2' : 'b1';
+    return { ...w, lvl, id: src + ':' + slug(w.en), img: src === 'mid' ? undefined : IMG[w.en] };
+  });
 
 const CURATED: Word[] = [...tag('kids', RAW_KIDS), ...tag('start', RAW_START), ...tag('mid', RAW_MID)];
 
-/** Najczęstsze słowa ze słownika jako zestawy do nauki: 1–2000 dla początkujących, 2001–6000 dla średnich. */
+/** Reszta słownika jako zestawy po 200 słów, poziom wg częstości. */
+const START_OF: Record<string, number> = { a1: 0, a2: 600, b1: 1500, b2: 3000, c1: 5000, c2: 9000 };
 function fromDict(): Word[] {
   const have = new Set(CURATED.map(w => w.en.toLowerCase()));
+  const seen = new Set<string>();
   const out: Word[] = [];
   for (const [en, tr, , r] of DICT) {
-    if (!r || r > 6000 || have.has(en.toLowerCase())) continue;
-    const lvl: Level = r <= 2000 ? 'start' : 'mid';
-    const size = lvl === 'start' ? 250 : 500;
-    const from = lvl === 'start' ? Math.floor((r - 1) / size) * size + 1 : 2000 + Math.floor((r - 2001) / size) * size + 1;
-    out.push({ id: 'd:' + en.toLowerCase(), en, pl: tr.split('; ').slice(0, 2).join(', '), ex: '', cat: `Najczęstsze ${from}–${from + size - 1}`, lvl });
+    const k = en.toLowerCase();
+    if (have.has(k) || seen.has(k)) continue;
+    seen.add(k);
+    const lvl = byRank(r);
+    let cat: string;
+    if (lvl === 'c2') cat = 'Na literę ' + (k[0] >= 'a' && k[0] <= 'z' ? k[0].toUpperCase() : '#');
+    else {
+      const off = START_OF[lvl];
+      const from = off + Math.floor((r - off - 1) / 200) * 200 + 1;
+      cat = `Częste ${from}–${from + 199}`;
+    }
+    out.push({ id: 'd:' + k, en, pl: tr.split('; ').slice(0, 2).join(', '), ex: '', cat, lvl });
   }
   return out;
 }
@@ -995,8 +1017,13 @@ export const WORDS: Word[] = [...CURATED, ...fromDict()];
 export const BY: Record<string, Word> = Object.fromEntries(WORDS.map(w => [w.id, w]));
 export const catsFor = (lvl: Level): string[] => [...new Set(WORDS.filter(w => w.lvl === lvl).map(w => w.cat))];
 
-export const LEVELS: { id: Level; name: string; desc: string }[] = [
-  { id: 'kids', name: 'Dla dzieci', desc: 'Kolory, zwierzęta, liczby i pierwsze zdania' },
-  { id: 'start', name: 'Początkujący', desc: 'Najważniejsze słówka i zwroty na co dzień' },
-  { id: 'mid', name: 'Średni', desc: 'Swobodna rozmowa, opinie, praca i podróże' },
+export const LEVELS: { id: Level; name: string; short: string; desc: string }[] = [
+  { id: 'kids', name: 'Dla dzieci', short: 'Dzieci', desc: 'Kolory, zwierzęta, liczby i pierwsze zdania, z obrazkami' },
+  { id: 'a1', name: 'A1 · Początkujący', short: 'A1', desc: 'Pierwsze słowa i zwroty: przywitanie, liczby, zakupy' },
+  { id: 'a2', name: 'A2 · Podstawowy', short: 'A2', desc: 'Codzienne sprawy: sklep, podróż, rodzina, praca' },
+  { id: 'b1', name: 'B1 · Średni', short: 'B1', desc: 'Swobodna rozmowa, opinie, plany i opowiadanie' },
+  { id: 'b2', name: 'B2 · Średnio zaawansowany', short: 'B2', desc: 'Dyskusje, praca, rozwiązywanie problemów' },
+  { id: 'c1', name: 'C1 · Zaawansowany', short: 'C1', desc: 'Płynna rozmowa, idiomy, negocjacje i niuanse' },
+  { id: 'c2', name: 'C2 · Biegły', short: 'C2', desc: 'Jak native speaker: rzadkie słowa, styl i humor' },
 ];
+export const levelName = (l: Level) => LEVELS.find(x => x.id === l)?.name ?? l;

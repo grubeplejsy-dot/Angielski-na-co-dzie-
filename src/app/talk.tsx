@@ -1,3 +1,4 @@
+import { CLevel, fits, Level } from '../data/words';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -56,12 +57,12 @@ function itemOf(id: string): Item {
 /** Kolejka: najpierw do powtórki, potem nowe, potem reszta. */
 function buildQueue(S: Progress, kind: Kind, topic: string): string[] {
   if (kind === 's') {
-    const sc = SCENES.find(x => x.id === topic) ?? SCENES.find(x => x.lvl === S.lvl) ?? SCENES[0];
+    const sc = SCENES.find(x => x.id === topic) ?? SCENES.find(x => fits(x.lvl, S.lvl as Level)) ?? SCENES[0];
     return sceneSteps(sc.id);
   }
   const t = today();
-  const src: { id: string; lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
-  const list = src.filter(p => p.lvl === S.lvl && (topic === 'all' || p.topic === topic));
+  const src: { id: string; lvl: CLevel; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
+  const list = src.filter(p => fits(p.lvl, S.lvl as Level) && (topic === 'all' || p.topic === topic));
   const due = list.filter(p => S.p[p.id] && S.p[p.id][1] <= t);
   const fresh = list.filter(p => !S.p[p.id]);
   const rest = list.filter(p => S.p[p.id] && S.p[p.id][1] > t);
@@ -78,7 +79,7 @@ function aiQuestion(it: Item): string {
   return `Uczę się angielskiego. Jak powiedzieć po angielsku "${p.pl}"? Znam wersję "${p.en}". Wyjaśnij po polsku, kiedy się jej używa, podaj inne naturalne sposoby i 3 przykłady.`;
 }
 
-const firstTopicFor = (k: Kind, lvl: string) => (k === 's' ? SCENES.find(x => x.lvl === lvl)?.id ?? 'all' : 'all');
+const firstTopicFor = (k: Kind, lvl: string) => (k === 's' ? SCENES.find(x => fits(x.lvl, lvl as Level))?.id ?? 'all' : 'all');
 
 /** Krótkie, przyjazne wtrącenia przed naturalną wersją odpowiedzi. */
 const RECAST = ['Got it! You can say:', 'I understand! Native speakers say:', 'Nice! Even better:', 'Yes, I get it! We usually say:'];
@@ -189,7 +190,7 @@ export default function Talk() {
       bump();
       return;
     }
-    const sc = k === 's' ? SCENES.find(x => x.id === tp) ?? SCENES.find(x => x.lvl === SRef.current.lvl) : undefined;
+    const sc = k === 's' ? SCENES.find(x => x.id === tp) ?? SCENES.find(x => fits(x.lvl, SRef.current.lvl as Level)) : undefined;
     const intro: Line =
       k === 's' && sc
         ? [`Scenka: ${sc.title}. Ja jestem ${sc.role}, a Ty ${sc.you}. Odpowiadaj po angielsku.`, 'pl']
@@ -383,9 +384,9 @@ export default function Talk() {
 
   const g = G.current;
   const topics = useMemo(() => {
-    if (kind === 's') return SCENES.filter(x => x.lvl === S.lvl).map(x => ({ id: x.id, name: x.img + ' ' + x.title }));
-    const src: { lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
-    const ts = [...new Set(src.filter(p => p.lvl === S.lvl).map(p => p.topic))];
+    if (kind === 's') return SCENES.filter(x => fits(x.lvl, S.lvl as Level)).map(x => ({ id: x.id, name: x.img + ' ' + x.title }));
+    const src: { lvl: CLevel; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
+    const ts = [...new Set(src.filter(p => fits(p.lvl, S.lvl as Level)).map(p => p.topic))];
     return [{ id: 'all', name: 'Wszystkie tematy' }, ...ts.map(x => ({ id: x, name: x }))];
   }, [S.lvl, kind]);
 
@@ -484,7 +485,7 @@ export default function Talk() {
                     icon="arrow-forward"
                     title="Następna scenka"
                     onPress={() => {
-                      const list = SCENES.filter(x => x.lvl === S.lvl);
+                      const list = SCENES.filter(x => fits(x.lvl, S.lvl as Level));
                       const i = list.findIndex(x => x.id === topic);
                       const nx = list[(i + 1) % list.length]?.id ?? topic;
                       setTopic(nx);

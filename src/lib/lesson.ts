@@ -1,3 +1,4 @@
+import { fits, Level } from '../data/words';
 import { SCENES } from '../data/scenes';
 import { Progress, today } from './srs';
 
@@ -15,7 +16,7 @@ export const STEPS: { key: StepKey; title: string; sub: string; icon: string; ro
 
 /** Scenka na dziś: kolejna z poziomu, zmienia się codziennie. */
 export function sceneFor(S: Progress) {
-  const list = SCENES.filter(s => s.lvl === S.lvl);
+  const list = SCENES.filter(s => fits(s.lvl, S.lvl as Level));
   const n = Math.floor(Date.now() / 86400000);
   return (list[n % list.length] ?? SCENES[0]).id;
 }

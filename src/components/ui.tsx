@@ -163,7 +163,7 @@ export function Chips<T extends string>({ items, value, onChange }: { items: { i
 
 export function LevelChips() {
   const { S, update } = useProgress();
-  return <Chips items={LEVELS.map(l => ({ id: l.id, name: l.name }))} value={S.lvl} onChange={lvl => update({ lvl, cat: 'all' })} />;
+  return <Chips items={LEVELS.map(l => ({ id: l.id, name: l.short }))} value={S.lvl} onChange={lvl => update({ lvl, cat: 'all' })} />;
 }
 
 export function CatChips() {

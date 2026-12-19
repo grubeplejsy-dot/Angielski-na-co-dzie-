@@ -1,5 +1,5 @@
 import { Question } from './questions';
-import { Level } from './words';
+import { CLevel as Level } from './words';
 
 /**
  * Scenki z życia: lektor gra drugą osobę (kelnera, celnika…), a Ty prowadzisz rozmowę.
@@ -88,6 +88,78 @@ export const SCENES: Scene[] = [
       { q: "I'm so sorry about that. What's your room number?", pl: 'Bardzo przepraszam. Jaki jest numer pokoju?', accept: ["it's *", 'it is *', 'room *', 'my room number is *', '*'], model: "It's room two hundred and five.", hint: 'Powiedz „It’s room…” i numer.' },
       { q: "I can send someone now, or we can move you to another room. Which would you prefer?", pl: 'Mogę wysłać kogoś teraz albo przenieść pana do innego pokoju. Co pan woli?', accept: ["i'd prefer *", 'i would prefer *', "i'd rather *", 'i would rather *', 'another room *', 'please send *', 'could you send *', 'can you send *', 'i prefer *', 'moving *'], model: "I'd prefer to move to another room, please.", hint: 'Powiedz „I’d prefer…”, czyli „wolałbym…”.' },
       { q: 'No problem. Is there anything else I can do for you?', pl: 'Nie ma problemu. Czy mogę coś jeszcze dla pana zrobić?', accept: ['could i *', 'can i *', 'what time is *', 'is breakfast *', 'no thank you *', "no that's all *", 'no thanks *', 'no that is all *', 'yes *'], model: 'What time is breakfast served?', hint: 'Zapytaj o śniadanie: „What time is breakfast?” albo podziękuj.' },
+    ],
+  },
+  {
+    id: 'a1-bakery', lvl: 'a1', title: 'W piekarni', img: '🥐', role: 'sprzedawca', you: 'kupujesz pieczywo',
+    steps: [
+      { q: 'Good morning! What would you like?', pl: 'Dzień dobry! Co podać?', accept: ["i'd like *", 'i would like *', 'can i have *', 'a * please', '* please', 'two *', 'one *'], model: "I'd like a loaf of bread, please.", hint: 'Powiedz „I’d like…, please”. Bochenek chleba to „a loaf of bread”.' },
+      { q: 'Anything else?', pl: 'Coś jeszcze?', accept: ['yes *', 'and *', 'no thank you *', 'no thanks *', "no that's all *", "that's all *", 'no', 'two *', 'a *'], model: 'Yes, two croissants, please.', hint: 'Dodaj coś („Yes, two croissants”) albo „No, thank you”.' },
+      { q: "That's four pounds fifty.", pl: 'Razem cztery funty pięćdziesiąt.', accept: ['here you are *', 'here you are', 'can i pay by card *', 'by card *', 'cash *', 'ok *', 'okay *', 'thank you *'], model: 'Here you are.', hint: 'Podając pieniądze, mówimy „Here you are”.' },
+      { q: 'Thank you. Have a nice day!', pl: 'Dziękuję. Miłego dnia!', accept: ['you too *', 'you too', 'thank you *', 'thank you', 'thanks *', 'bye *', 'goodbye *'], model: 'Thank you, you too!', hint: 'Odpowiedz „You too!”, czyli „Nawzajem!”.' },
+    ],
+  },
+  {
+    id: 'a2-pharmacy', lvl: 'a2', title: 'W aptece', img: '💊', role: 'farmaceuta', you: 'potrzebujesz leku',
+    steps: [
+      { q: 'Hello, how can I help you?', pl: 'Dzień dobry, w czym mogę pomóc?', accept: ['i need *', 'i have *', "i've got *", 'do you have *', 'have you got *', "i'm looking for *", 'can i have *', 'i would like *', "i'd like *"], model: "I've got a cold. Do you have anything for a sore throat?", hint: 'Powiedz, co ci jest: „I’ve got a cold” i zapytaj „Do you have anything for…?”.' },
+      { q: 'How long have you felt like this?', pl: 'Od jak dawna się tak czujesz?', accept: ['for *', 'since *', 'about *', 'two days *', 'a few days *', 'since yesterday', 'since *'], model: 'For two days.', hint: 'Użyj „for” i czasu: „for two days”.' },
+      { q: 'Try these lozenges. Take one every three hours.', pl: 'Proszę spróbować tych tabletek do ssania. Jedną co trzy godziny.', accept: ['how much *', 'how much are they', 'thank you *', 'ok *', 'can i *', 'is it *', 'are they *', 'should i *'], model: 'Thank you. How much are they?', hint: 'Podziękuj i zapytaj o cenę: „How much are they?”.' },
+      { q: "They're six pounds. Do you need a bag?", pl: 'Sześć funtów. Potrzebuje pan torebki?', accept: ['no thank you *', 'no thanks *', 'no thank you', 'yes please *', 'yes please', 'no *', 'yes *'], model: "No, thank you. I'll pay by card.", hint: 'Odpowiedz „No, thank you” albo „Yes, please”.' },
+    ],
+  },
+  {
+    id: 'b2-flat', lvl: 'b2', title: 'Wynajem mieszkania', img: '🏢', role: 'właściciel mieszkania', you: 'chcesz wynająć mieszkanie',
+    steps: [
+      { q: 'So, this is the flat. What do you think so far?', pl: 'To jest to mieszkanie. Co pan o nim myśli?', accept: ['it looks *', "it's *", 'it is *', 'i like *', 'i love *', 'it seems *', 'not bad *', 'it is quite *', 'to be honest *'], model: "It looks great, but it's a bit smaller than I expected.", hint: 'Oceń: „It looks…, but it’s a bit…”.' },
+      { q: 'The rent is nine hundred a month, bills not included.', pl: 'Czynsz to dziewięćset miesięcznie, bez opłat.', accept: ['roughly how much *', 'how much *', 'what about *', 'is there *', 'is it possible *', 'would you *', 'could you *', 'do i need *', 'is that *'], model: 'Roughly how much are the bills each month?', hint: 'Zapytaj o opłaty: „Roughly how much are the bills?”.' },
+      { q: 'Around a hundred and fifty. I also need a deposit of two months.', pl: 'Około stu pięćdziesięciu. Potrzebuję też kaucji za dwa miesiące.', accept: ['would you *', 'could we *', 'is there any *', 'is it negotiable *', 'that seems *', "that's *", 'ok *', 'i see *', 'would one month *'], model: 'Would you accept a deposit of one month instead?', hint: 'Spróbuj negocjować: „Would you accept… instead?”.' },
+      { q: "I might be flexible if you sign for a year. When could you move in?", pl: 'Mogę pójść na rękę, jeśli podpisze pan na rok. Kiedy mógłby się pan wprowadzić?', accept: ['i could *', 'from *', 'at the beginning *', 'next *', 'as soon as *', 'in two weeks *', 'on *', 'ideally *'], model: 'I could move in at the beginning of next month.', hint: 'Powiedz „I could move in…” i termin.' },
+    ],
+  },
+  {
+    id: 'b2-complaint', lvl: 'b2', title: 'Reklamacja w sklepie', img: '🧾', role: 'sprzedawca', you: 'zwracasz zepsuty sprzęt',
+    steps: [
+      { q: 'Hi there, what can I do for you?', pl: 'Dzień dobry, co mogę dla pana zrobić?', accept: ['i bought *', "i'd like to *", 'i would like to *', "i'm afraid *", 'i am afraid *', 'this * stopped working', 'this * is broken', 'i want to *'], model: "I bought these headphones last week and they've already stopped working.", hint: 'Powiedz „I bought… last week and they’ve stopped working”.' },
+      { q: 'I see. Do you have the receipt?', pl: 'Rozumiem. Ma pan paragon?', accept: ['yes here it is *', 'yes here you are *', 'here it is *', 'here you are *', 'yes *', 'no *', "i'm afraid not *", 'i only have *'], model: 'Yes, here it is.', hint: 'Podając paragon: „Yes, here it is”.' },
+      { q: 'We can repair them, which takes about two weeks, or exchange them.', pl: 'Możemy je naprawić, co potrwa około dwóch tygodni, albo wymienić.', accept: ["i'd rather *", 'i would rather *', "i'd prefer *", 'i would prefer *', 'could i get *', 'can i get *', 'is a refund *', 'a refund *', 'exchange *', 'i prefer *'], model: "I'd rather have a refund, if that's possible.", hint: 'Powiedz, co wolisz: „I’d rather…” albo zapytaj o zwrot: „Is a refund possible?”.' },
+      { q: "A refund is fine. It'll be back on your card in three to five days.", pl: 'Zwrot jest możliwy. Pieniądze wrócą na kartę w trzy do pięciu dni.', accept: ['great *', 'perfect *', 'thank you *', 'thanks *', 'brilliant *', 'that is *', "that's *"], model: 'Perfect, thank you for your help.', hint: 'Podziękuj: „Perfect, thank you for your help”.' },
+    ],
+  },
+  {
+    id: 'c1-salary', lvl: 'c1', title: 'Negocjacja podwyżki', img: '📈', role: 'twój szef', you: 'prosisz o podwyżkę',
+    steps: [
+      { q: 'You wanted to see me. What would you like to discuss?', pl: 'Chciał się pan ze mną widzieć. O czym chce pan porozmawiać?', accept: ['i was hoping *', "i'd like to *", 'i would like to *', 'i wanted to *', 'thanks for *', 'thank you for *', 'yes *'], model: "Thanks for your time. I was hoping we could discuss my salary.", hint: 'Delikatnie: „I was hoping we could discuss…”.' },
+      { q: "I see. What makes you feel you deserve a raise at this point?", pl: 'Rozumiem. Dlaczego uważa pan, że teraz zasługuje na podwyżkę?', accept: ['over the past *', 'in the last *', 'i have *', "i've *", 'since *', 'well *', 'my *', 'i took on *', 'i believe *'], model: "Over the past year I've taken on two extra projects and brought in three new clients.", hint: 'Podaj konkrety: „Over the past year I’ve…”.' },
+      { q: "That's true, but the budget is tight this year. What figure did you have in mind?", pl: 'To prawda, ale budżet w tym roku jest napięty. O jakiej kwocie pan myślał?', accept: ['i was thinking *', 'i had in mind *', 'around *', 'something like *', 'about *', 'given *', 'ideally *', "i'd *", 'i would *'], model: "I was thinking of around a ten percent increase, given the market rate.", hint: 'Powiedz „I was thinking of around…” i uzasadnij: „given…”.' },
+      { q: "Ten percent is a lot. I could offer five now and review it in six months.", pl: 'Dziesięć procent to dużo. Mogę dać pięć teraz i wrócić do tematu za pół roku.', accept: ['that sounds *', 'i appreciate *', 'could we *', 'would it be possible *', 'if *', "i'd be *", 'i would be *', 'ok *', 'fair enough *', 'that seems *'], model: "I appreciate that. Could we put the review date in writing?", hint: 'Przyjmij kompromis i dopytaj: „Could we put… in writing?”.' },
+    ],
+  },
+  {
+    id: 'c1-meeting', lvl: 'c1', title: 'Spór na spotkaniu', img: '🗂️', role: 'kolega z zespołu', you: 'nie zgadzasz się z planem',
+    steps: [
+      { q: "I think we should launch the product next month, even if it's not perfect.", pl: 'Myślę, że powinniśmy wypuścić produkt w przyszłym miesiącu, nawet jeśli nie jest idealny.', accept: ['i see where *', 'i take your point *', 'i understand *', 'i see your point *', "i'm not sure *", 'i am not sure *', 'i have *', "i've got *", 'with respect *', 'i get *'], model: "I take your point, but I have some concerns about the quality.", hint: 'Nie zgadzaj się grzecznie: „I take your point, but…”.' },
+      { q: 'What exactly are you worried about?', pl: 'Co dokładnie cię martwi?', accept: ['mainly *', 'my main concern *', 'the main *', 'if we *', 'i am worried *', "i'm worried *", 'well *', 'the biggest *'], model: 'Mainly that early bugs could damage our reputation.', hint: 'Zacznij od „Mainly that…” albo „My main concern is…”.' },
+      { q: "Fair enough. So what would you suggest instead?", pl: 'Rozumiem. To co proponujesz zamiast tego?', accept: ['how about *', 'what if *', 'i would suggest *', "i'd suggest *", 'we could *', 'maybe we *', 'why don’t we *', "why don't we *", 'perhaps *'], model: 'How about a limited launch for a small group of users first?', hint: 'Zaproponuj: „How about…?” albo „What if we…?”.' },
+      { q: "That could work. Can you put together a plan by Friday?", pl: 'To może się sprawdzić. Przygotujesz plan do piątku?', accept: ['sure *', 'absolutely *', 'of course *', "i'll *", 'i will *', 'no problem *', 'definitely *', 'leave it with me *'], model: "Absolutely, leave it with me.", hint: '„Leave it with me” to „zostaw to mnie”.' },
+    ],
+  },
+  {
+    id: 'c2-interview', lvl: 'c2', title: 'Wywiad w radiu', img: '🎙️', role: 'dziennikarz', you: 'jesteś gościem audycji',
+    steps: [
+      { q: "Welcome to the show. Your book has caused quite a stir. Did you see that coming?", pl: 'Witamy w audycji. Pana książka wywołała spore poruszenie. Spodziewał się pan tego?', accept: ['not in *', 'not at all *', 'to be honest *', 'i had *', 'frankly *', 'i never *', 'honestly *', 'i suppose *', 'thank you *'], model: 'Not in a million years. I thought it would only interest a handful of people.', hint: '„Not in a million years” to „w życiu bym się nie spodziewał”.' },
+      { q: 'Some critics say you oversimplify a complex issue. How do you respond?', pl: 'Niektórzy krytycy twierdzą, że upraszcza pan złożony problem. Co pan na to?', accept: ['i *', "that's *", 'that is *', 'with all due respect *', 'fair *', 'to some extent *', 'i would argue *', "i'd argue *", 'my aim *'], model: "With all due respect, my aim was to make the issue accessible, not to cover every nuance.", hint: '„With all due respect…” to elegancki początek polemiki.' },
+      { q: "If you could change one thing about how the topic is discussed in the media, what would it be?", pl: 'Gdyby mógł pan zmienić jedno w tym, jak media o tym mówią, co by to było?', accept: ['i would *', "i'd *", 'if i could *', 'i wish *', 'probably *', 'without doubt *', 'the tone *', 'i think *'], model: "I'd like to see less sensationalism and more space for people who actually live with the problem.", hint: 'Użyj „I’d like to see less… and more…”.' },
+      { q: "Finally, what's next for you?", pl: 'Na koniec: jakie ma pan dalsze plany?', accept: ["i'm toying with *", 'i am toying with *', 'i am working on *', "i'm working on *", 'for now *', 'a well-earned *', 'i plan *', "i'd like *", 'hopefully *'], model: "For now, a well-earned break, but I'm toying with the idea of a sequel.", hint: '„Toy with the idea” to „rozważać pomysł”.' },
+    ],
+  },
+  {
+    id: 'c2-dinner', lvl: 'c2', title: 'Kolacja u znajomych', img: '🍷', role: 'gospodarz przyjęcia', you: 'jesteś gościem',
+    steps: [
+      { q: "So glad you could make it! I hope you didn't have any trouble finding us.", pl: 'Tak się cieszę, że dotarłeś! Mam nadzieję, że bez problemu nas znalazłeś.', accept: ['not at all *', 'no trouble *', 'thanks for *', 'thank you for *', 'it was *', 'your directions *', 'no *', 'easily *'], model: 'Not at all, your directions were spot on. Thanks for having me.', hint: '„Spot on” to „idealne, trafione”. Podziękuj: „Thanks for having me”.' },
+      { q: "I've made a Moroccan dish. I hope you're not a fussy eater.", pl: 'Zrobiłem marokańskie danie. Mam nadzieję, że nie jesteś wybredny.', accept: ['not in the slightest *', 'not at all *', 'i will eat *', "i'll eat *", 'it smells *', 'it looks *', 'i love *', 'quite the opposite *'], model: 'Not in the slightest, and it smells absolutely divine.', hint: '„Not in the slightest” to „ani trochę”. Pochwal zapach: „It smells divine”.' },
+      { q: "Tell me, how's the new job treating you?", pl: 'Powiedz, jak tam nowa praca?', accept: ["it's *", 'it is *', 'so far *', 'can’t complain *', "can't complain *", 'early days *', 'there is *', "there's *", 'to be honest *', 'pretty *'], model: "Early days, but so far so good. There's a steep learning curve, though.", hint: '„Early days” to „jeszcze za wcześnie na oceny”, „so far so good” to „na razie dobrze”.' },
+      { q: "More wine? Or are you driving?", pl: 'Jeszcze wina? Czy prowadzisz?', accept: ["i'd better not *", 'i had better not *', 'just a drop *', 'go on then *', "i'm driving *", 'i am driving *', 'no thanks *', 'yes please *', 'i will pass *', "i'll pass *"], model: "I'd better not, I'm driving. But I'd love some more of that sauce!", hint: '„I’d better not” to „lepiej nie”.' },
     ],
   },
 ];
