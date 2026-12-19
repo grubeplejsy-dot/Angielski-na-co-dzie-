@@ -79,6 +79,9 @@ function aiQuestion(it: Item): string {
 
 const firstTopicFor = (k: Kind, lvl: string) => (k === 's' ? SCENES.find(x => x.lvl === lvl)?.id ?? 'all' : 'all');
 
+/** Krótkie, przyjazne wtrącenia przed naturalną wersją odpowiedzi. */
+const RECAST = ['Got it! You can say:', 'I understand! Native speakers say:', 'Nice! Even better:', 'Yes, I get it! We usually say:'];
+
 const PRAISE = ['Great!', 'Well done!', 'Perfect!', 'Excellent!', 'Nice!'];
 
 export default function Talk() {
@@ -323,9 +326,10 @@ export default function Talk() {
       if (g.tries === 0) g.good++;
       grade(it.id, 1);
       const fix = m.target.includes('*') ? it.model : m.target.charAt(0).toUpperCase() + m.target.slice(1);
-      add({ from: 'tutor', text: 'OK, rozumiem Cię! 👍 Poprawnie byłoby tak:', en: fix, tone: 'mid' });
-      if (it.tip) add({ from: 'tutor', text: 'Jak zapamiętać: ' + it.tip });
-      if (await speak([['OK, rozumiem Cię! Poprawnie byłoby tak:', 'pl'], [fix, 'en']], sess)) next();
+      // jak życzliwy rozmówca: pochwała, naturalna wersja wtrącona w rozmowę i lecimy dalej
+      const lead = RECAST[Math.floor(Math.random() * RECAST.length)];
+      add({ from: 'tutor', text: '👍 Rozumiem Cię! Tak to brzmi naturalnie:', en: lead + ' ' + fix, tone: 'mid' });
+      if (await speak([[lead, 'en'], [fix, 'en']], sess)) next();
       return;
     }
 
