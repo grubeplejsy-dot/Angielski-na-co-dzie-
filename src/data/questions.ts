@@ -1,0 +1,65 @@
+import { Level } from './words';
+
+/**
+ * Pytania po angielsku do rozmowy z lektorem.
+ * accept: wzorce poprawnych odpowiedzi, * oznacza dowolne słowa (np. imię, miasto),
+ * model: przykładowa odpowiedź, którą lektor podsuwa, gdy się zatniesz,
+ * pl: tłumaczenie pytania (pierwsza podpowiedź), hint: jak zacząć odpowiedź.
+ */
+export type Question = { id: string; lvl: Level; topic: string; q: string; pl: string; accept: string[]; model: string; hint: string; img?: string };
+type Raw = Omit<Question, 'id' | 'lvl'>;
+
+const KIDS: Raw[] = [
+  { topic: 'O mnie', img: '🧒', q: "What's your name?", pl: 'Jak masz na imię?', accept: ['my name is *', 'i am *', "i'm *", '*'], model: 'My name is Ola.', hint: 'Zacznij od „My name is…” i powiedz swoje imię.' },
+  { topic: 'O mnie', img: '🎂', q: 'How old are you?', pl: 'Ile masz lat?', accept: ['i am *', "i'm *", 'i am * years old', '*'], model: "I'm seven.", hint: 'Powiedz „I am…” i liczbę po angielsku.' },
+  { topic: 'O mnie', img: '😀', q: 'How are you?', pl: 'Jak się masz?', accept: ["i'm fine *", 'i am fine *', "i'm fine", 'i am fine', "i'm good *", "i'm good", 'fine *', 'fine', 'good', "i'm ok", "i'm happy", 'i am happy', 'very well *'], model: "I'm fine, thank you.", hint: 'Możesz powiedzieć „I am fine”, czyli „dobrze”.' },
+  { topic: 'Lubię', img: '🐶', q: 'Do you like dogs?', pl: 'Czy lubisz psy?', accept: ['yes i do', 'no i do not', 'yes i like dogs', 'i like dogs', 'yes *', 'no *', 'yes', 'no'], model: 'Yes, I do.', hint: 'Odpowiedz „Yes, I do” (tak) albo „No, I don’t” (nie).' },
+  { topic: 'Lubię', img: '🌈', q: "What's your favourite colour?", pl: 'Jaki jest twój ulubiony kolor?', accept: ['my favourite colour is *', 'i like *', '*'], model: 'My favourite colour is blue.', hint: 'Powiedz „My favourite colour is…” i kolor, np. red, blue, green.' },
+  { topic: 'Lubię', img: '🍦', q: 'What do you like to eat?', pl: 'Co lubisz jeść?', accept: ['i like *', 'i like to eat *', 'i love *', '*'], model: 'I like pizza.', hint: 'Zacznij od „I like…”.' },
+  { topic: 'Zwierzęta', img: '🐱', q: 'What animal is this? It says meow.', pl: 'Jakie to zwierzę? Robi miau.', accept: ['it is a cat', 'a cat', 'cat', "it's a cat"], model: "It's a cat.", hint: 'Kot po angielsku to „cat”.' },
+  { topic: 'Zwierzęta', img: '🐮', q: 'What animal says moo?', pl: 'Które zwierzę robi muu?', accept: ['a cow', 'cow', 'it is a cow', 'the cow'], model: 'A cow.', hint: 'Krowa po angielsku to „cow”.' },
+  { topic: 'Zwierzęta', img: '🐾', q: 'Do you have a pet?', pl: 'Czy masz zwierzątko?', accept: ['yes i have a *', 'i have a *', 'yes i do', 'no i do not', 'no *', 'yes *', 'yes', 'no'], model: 'Yes, I have a dog.', hint: 'Powiedz „Yes, I have a…” i zwierzę albo „No, I don’t”.' },
+  { topic: 'Kolory', img: '🍎', q: 'What colour is an apple?', pl: 'Jakiego koloru jest jabłko?', accept: ['it is red', 'red', 'it is green', 'green', 'red or green', '* red', '* green'], model: "It's red.", hint: 'Czerwony to „red”, zielony to „green”.' },
+  { topic: 'Kolory', img: '☀️', q: 'What colour is the sun?', pl: 'Jakiego koloru jest słońce?', accept: ['it is yellow', 'yellow', 'the sun is yellow', 'it is orange', 'orange'], model: "It's yellow.", hint: 'Żółty to „yellow”.' },
+  { topic: 'Liczby', img: '✋', q: 'How many fingers do you have on one hand?', pl: 'Ile masz palców u jednej ręki?', accept: ['five', '5', 'i have five *', 'i have five', 'i have 5 *', 'five fingers'], model: 'Five.', hint: 'Pięć po angielsku to „five”.' },
+];
+
+const START: Raw[] = [
+  { topic: 'Poznajmy się', q: "Hi! What's your name?", pl: 'Cześć! Jak masz na imię?', accept: ['my name is *', 'i am *', "i'm *", 'hi my name is *', 'hi i am *', 'hello my name is *', 'hello i am *'], model: 'My name is Adam.', hint: 'Zacznij od „My name is…”.' },
+  { topic: 'Poznajmy się', q: 'Where are you from?', pl: 'Skąd jesteś?', accept: ['i am from *', "i'm from *", 'from *'], model: "I'm from Poland.", hint: 'Powiedz „I am from…” i kraj albo miasto.' },
+  { topic: 'Poznajmy się', q: 'Where do you live?', pl: 'Gdzie mieszkasz?', accept: ['i live in *', 'in *', 'i live *'], model: 'I live in Kraków.', hint: 'Zacznij od „I live in…”.' },
+  { topic: 'Poznajmy się', q: 'What do you do?', pl: 'Czym się zajmujesz?', accept: ['i am a *', 'i am an *', "i'm a *", "i'm an *", 'i work *', 'i am *', 'i study *', "i'm a student", 'i am a student'], model: "I'm a teacher.", hint: 'Powiedz „I am a…” i zawód albo „I work in…”.' },
+  { topic: 'Poznajmy się', q: 'Nice to meet you!', pl: 'Miło cię poznać!', accept: ['nice to meet you too', 'nice to meet you', 'you too', 'me too', 'pleased to meet you *'], model: 'Nice to meet you too!', hint: 'Odpowiedz tym samym i dodaj „too”, czyli „też”.' },
+  { topic: 'Codzienność', q: 'How are you today?', pl: 'Jak się dzisiaj masz?', accept: ['i am fine *', "i'm fine *", 'i am good *', "i'm good *", "i'm not bad *", 'not bad *', 'fine *', 'good *', "i'm ok *", "i'm okay *", "i'm tired *", "i'm great *", 'i am *', "i'm *"], model: "I'm fine, thanks. And you?", hint: 'Powiedz „I’m fine, thanks” i zapytaj „And you?”.' },
+  { topic: 'Codzienność', q: 'What time do you get up?', pl: 'O której wstajesz?', accept: ['i get up at *', 'at *', 'i wake up at *', 'usually at *', 'i usually get up at *'], model: 'I get up at seven.', hint: 'Zacznij od „I get up at…” i godzina, np. seven.' },
+  { topic: 'Codzienność', q: 'What do you usually have for breakfast?', pl: 'Co zwykle jesz na śniadanie?', accept: ['i have *', 'i usually have *', 'i eat *', 'usually *', 'i usually eat *', '*'], model: 'I usually have eggs and coffee.', hint: 'Powiedz „I usually have…” i co jesz.' },
+  { topic: 'Codzienność', q: 'What do you like doing in your free time?', pl: 'Co lubisz robić w wolnym czasie?', accept: ['i like *', 'i love *', 'i enjoy *', 'i usually *'], model: 'I like reading and swimming.', hint: 'Zacznij od „I like…” i czynność z końcówką -ing, np. reading.' },
+  { topic: 'W sklepie i kawiarni', q: 'Hello! What can I get you?', pl: 'Dzień dobry! Co mogę podać?', accept: ['can i have *', 'could i have *', "i'd like *", 'i would like *', '* please', 'a * please'], model: "Can I have a coffee, please?", hint: 'Zacznij od „Can I have…” i dodaj „please”.' },
+  { topic: 'W sklepie i kawiarni', q: 'Would you like anything else?', pl: 'Czy coś jeszcze?', accept: ['no thank you', 'no thanks', "no that's all *", 'no that is all *', 'yes *', 'that is all *', "that's all *", 'no thank you that is all'], model: "No, thank you. That's all.", hint: 'Powiedz „No, thank you” albo poproś o coś jeszcze.' },
+  { topic: 'W sklepie i kawiarni', q: 'How would you like to pay?', pl: 'Jak chcesz zapłacić?', accept: ['by card *', 'by card', 'cash *', 'in cash *', 'card please', 'by card please', 'can i pay by card', 'with card *', 'with cash *', 'cash'], model: 'By card, please.', hint: 'Kartą to „by card”, gotówką to „in cash”.' },
+  { topic: 'W podróży', q: 'Excuse me, can I help you?', pl: 'Przepraszam, czy mogę ci pomóc?', accept: ['yes please *', "yes i'm looking for *", 'yes i am looking for *', 'where is *', 'i am lost', "i'm lost *", 'yes *', 'no thank you *', 'no thanks *'], model: "Yes, please. I'm looking for the station.", hint: 'Powiedz „Yes, please. I’m looking for…” i czego szukasz.' },
+  { topic: 'W podróży', q: 'How long are you staying here?', pl: 'Na jak długo tu zostajesz?', accept: ['for *', "i'm staying for *", 'i am staying for *', 'about *', 'two weeks', 'one week', 'a week', 'until *'], model: "I'm staying for a week.", hint: 'Zacznij od „For…”, np. „for a week” (na tydzień).' },
+  { topic: 'W podróży', q: 'Is this your first time here?', pl: 'Czy jesteś tu pierwszy raz?', accept: ['yes it is *', 'yes it is', 'no it is not *', 'no it is not', 'yes *', 'no *', 'yes', 'no'], model: 'Yes, it is.', hint: 'Odpowiedz „Yes, it is” albo „No, it isn’t”.' },
+];
+
+const MID: Raw[] = [
+  { topic: 'Rozmowa', q: 'What did you do last weekend?', pl: 'Co robiłeś w ostatni weekend?', accept: ['i * ', 'i went *', 'i stayed *', 'i visited *', 'i was *', 'nothing much *', 'i just *', 'we *'], model: 'I visited my parents and watched a film.', hint: 'Mów w czasie przeszłym: „I went…”, „I visited…”, „I watched…”.' },
+  { topic: 'Rozmowa', q: 'Have you ever been abroad?', pl: 'Czy byłeś kiedyś za granicą?', accept: ['yes i have *', 'yes i have', 'no i have not *', 'no i have not', 'yes i have been to *', 'i have been to *', 'yes *', 'no *', 'never *'], model: "Yes, I have. I've been to Spain.", hint: 'Odpowiedz „Yes, I have” albo „No, I haven’t” i dodaj „I’ve been to…”.' },
+  { topic: 'Rozmowa', q: 'What are you planning to do this summer?', pl: 'Co planujesz robić tego lata?', accept: ["i'm going to *", 'i am going to *', "i'm planning to *", 'i am planning to *', 'i want to *', 'i would like to *', "i'd like to *", 'i will *', "i'll *", "i'm not sure *", "i don't know *"], model: "I'm going to travel to Italy.", hint: 'Plany: „I’m going to…” i czynność, np. travel, relax.' },
+  { topic: 'Rozmowa', q: "What's the best thing about your city?", pl: 'Co jest najlepsze w twoim mieście?', accept: ['the best thing is *', 'i think *', 'i like *', 'i love *', 'it has *', 'there are *', 'there is *', 'probably *', 'the *'], model: 'The best thing is the old town.', hint: 'Zacznij od „The best thing is…” albo „I like…”.' },
+  { topic: 'Opinie', q: 'Do you prefer the city or the countryside? Why?', pl: 'Wolisz miasto czy wieś? Dlaczego?', accept: ['i prefer *', 'i like * because *', 'definitely *', 'the city *', 'the countryside *', 'i would say *', "i'd say *"], model: 'I prefer the countryside because it’s quiet.', hint: 'Powiedz „I prefer…” i dodaj „because…”, czyli „bo…”.' },
+  { topic: 'Opinie', q: 'What do you think about social media?', pl: 'Co myślisz o mediach społecznościowych?', accept: ['i think *', 'in my opinion *', 'to be honest *', 'i believe *', 'i feel *', 'it is *', "it's *", 'it depends *', 'i like *', "i don't like *"], model: 'I think it’s useful, but people spend too much time on it.', hint: 'Zacznij od „I think…” albo „In my opinion…”.' },
+  { topic: 'Opinie', q: 'Would you rather read a book or watch a film?', pl: 'Wolałbyś przeczytać książkę czy obejrzeć film?', accept: ["i'd rather *", 'i would rather *', 'i prefer *', "i'd prefer *", 'i would prefer *', 'definitely *', 'probably *', 'watch *', 'read *'], model: "I'd rather watch a film.", hint: 'Odpowiedz „I’d rather…”, czyli „wolałbym…”.' },
+  { topic: 'Praca', q: 'Can you tell me a little about yourself?', pl: 'Czy możesz powiedzieć coś o sobie?', accept: ['i am *', "i'm *", 'my name is *', 'sure *', 'of course *', 'well *', 'i have *', 'i work *', 'i live *'], model: "Sure. I'm Adam, I'm thirty and I work in IT.", hint: 'Zacznij od „Sure. I’m…” i powiedz imię, wiek, pracę.' },
+  { topic: 'Praca', q: 'Why do you want this job?', pl: 'Dlaczego chcesz tę pracę?', accept: ['because *', 'i want *', "i'd like *", 'i would like *', 'i think *', 'i am interested *', "i'm interested *", 'i like *', 'i believe *'], model: "Because I'd like to develop my skills.", hint: 'Zacznij od „Because…” albo „I’m interested in…”.' },
+  { topic: 'Praca', q: 'When are you available for a meeting?', pl: 'Kiedy masz czas na spotkanie?', accept: ["i'm available *", 'i am available *', 'on *', 'tomorrow *', 'tomorrow', 'next *', 'any time *', 'how about *', 'what about *', 'i can *', 'i am free *', "i'm free *"], model: "I'm available on Monday afternoon.", hint: 'Powiedz „I’m available on…” i dzień, np. Monday.' },
+  { topic: 'Problemy', q: 'Sorry, we have a problem with your booking.', pl: 'Przepraszamy, mamy problem z twoją rezerwacją.', accept: ['what is the problem', "what's the problem", 'what happened', 'oh no *', 'what kind of problem', 'can you *', 'could you *', 'what *'], model: "Oh no. What's the problem?", hint: 'Zapytaj „What’s the problem?”, czyli „Jaki jest problem?”.' },
+  { topic: 'Problemy', q: 'The train is cancelled. What are you going to do?', pl: 'Pociąg jest odwołany. Co zrobisz?', accept: ["i'm going to *", 'i am going to *', "i'll *", 'i will *', 'i think i will *', 'maybe i will *', 'i have to *', 'i need to *', "i'd *"], model: "I'll take a bus.", hint: 'Szybka decyzja: „I’ll…”, np. „I’ll take a taxi”.' },
+  { topic: 'Problemy', q: "You look tired. What's wrong?", pl: 'Wyglądasz na zmęczonego. Co się stało?', accept: ["i didn't sleep *", 'i did not sleep *', "i'm tired *", 'i am tired *', 'i had *', 'i worked *', "nothing *", "i'm fine *", 'i have *', 'i was *'], model: "I didn't sleep well last night.", hint: 'Powiedz, co się stało, np. „I didn’t sleep well”.' },
+];
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+const tag = (lvl: Level, list: Raw[]): Question[] => list.map(q => ({ ...q, lvl, id: 'q:' + lvl + ':' + slug(q.q) }));
+
+export const QUESTIONS: Question[] = [...tag('kids', KIDS), ...tag('start', START), ...tag('mid', MID)];
+export const QBY: Record<string, Question> = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));

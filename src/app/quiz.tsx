@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Bar, Btn, Card, CatChips, H, P, Picture, Screen, SpeakBtn, Tag } from '../components/ui';
+import { Pressable, View } from 'react-native';
+import { Bar, Btn, Card, CatChips, H, P, Picture, Screen, SpeakBtn, Tag, Done, Text } from '../components/ui';
 import { BY, Word, WORDS } from '../data/words';
 import { say } from '../lib/speech';
 import { pick, Progress, shuffle } from '../lib/srs';
@@ -37,14 +37,7 @@ export default function Quiz() {
   if (R.i >= R.list.length)
     return (
       <Screen>
-        <View style={{ alignItems: 'center', paddingVertical: 30, gap: 8 }}>
-          <H>Koniec quizu</H>
-          <Text style={{ color: t.red, fontSize: 52, fontWeight: '800' }}>
-            {R.good}/{R.list.length}
-          </Text>
-          <P mute>Dobre odpowiedzi.</P>
-        </View>
-        <Btn title="Jeszcze raz" onPress={() => set(newRound(S))} />
+        <Done title="Koniec quizu" good={R.good} total={R.list.length} note="Dobre odpowiedzi w tej rundzie." onAgain={() => set(newRound(S))} />
       </Screen>
     );
 
@@ -61,16 +54,16 @@ export default function Quiz() {
 
   return (
     <Screen>
-      <Bar value={R.i / R.list.length} />
+      <Bar value={R.i / R.list.length} label={`${R.i + 1}/${R.list.length}`} />
       <CatChips />
       <Card style={{ minHeight: 170, justifyContent: 'center' }}>
         <Tag text={q.dir === 'en' ? 'Co to znaczy po polsku?' : 'Jak to powiesz po angielsku?'} />
         {w.lvl === 'kids' ? <Picture img={w.img} size={72} /> : null}
-        <Text style={{ color: t.ink, fontSize: 34, fontWeight: '800', textAlign: 'center' }}>{q.dir === 'en' ? w.en : w.pl}</Text>
+        <Text style={{ color: t.ink, fontSize: 36, fontWeight: '900', textAlign: 'center' }}>{q.dir === 'en' ? w.en : w.pl}</Text>
         {q.dir === 'en' ? <SpeakBtn text={w.en} /> : null}
       </Card>
       <View style={{ gap: 10 }}>
-        {q.opts.map(id => {
+        {q.opts.map((id, n) => {
           const o = BY[id];
           const good = R.ans && id === q.id;
           const bad = R.ans === id && id !== q.id;
@@ -79,16 +72,19 @@ export default function Quiz() {
               key={id}
               accessibilityRole="button"
               onPress={() => choose(id)}
-              style={{ minHeight: 56, borderRadius: 14, borderWidth: 2, paddingHorizontal: 16, justifyContent: 'center', borderColor: good ? t.ok : bad ? t.red : t.line, backgroundColor: good || bad ? t.soft : t.bg }}
+              style={({ pressed }) => ({ minHeight: 60, borderRadius: 18, borderWidth: 2, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: good ? t.ok : bad ? t.red : t.line, backgroundColor: good ? t.mint : bad ? t.rose : t.card, transform: [{ scale: pressed ? 0.98 : 1 }] })}
             >
-              <Text style={{ color: t.ink, fontSize: 18 }}>{q.dir === 'en' ? o.pl : o.en}</Text>
+              <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: good ? t.ok : bad ? t.red : t.soft }}>
+                <Text style={{ color: good || bad ? '#fff' : t.mute, fontWeight: '900' }}>{'ABCD'[n]}</Text>
+              </View>
+              <Text style={{ color: t.ink, fontSize: 18, fontWeight: '700', flexShrink: 1 }}>{q.dir === 'en' ? o.pl : o.en}</Text>
             </Pressable>
           );
         })}
       </View>
       {R.ans ? (
         <View style={{ marginTop: 14, gap: 10 }}>
-          <P mute style={{ textAlign: 'center' }}>„{w.ex}”</P>
+          {w.ex ? <P mute style={{ textAlign: 'center' }}>„{w.ex}”</P> : null}
           <Btn title="Dalej" onPress={() => set({ ...R, i: R.i + 1, ans: null })} />
         </View>
       ) : null}

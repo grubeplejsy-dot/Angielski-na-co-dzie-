@@ -1,8 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
+import { useFonts } from 'expo-font';
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Text } from '../components/Text';
+import { loadVoices, setVoices } from '../lib/speech';
 import { streak } from '../lib/srs';
 import { ProgressProvider, useProgress } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -18,17 +27,31 @@ const TABS: { name: string; title: string; icon: Icon }[] = [
 
 function Badges() {
   const { S } = useProgress();
+  const pill = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 };
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginRight: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-        <Ionicons name="flame" size={16} color="#fff" />
-        <Text style={{ color: '#fff', fontWeight: '700' }}>{streak(S)}</Text>
+      <View style={pill}>
+        <Ionicons name="flame" size={16} color="#ffc23d" />
+        <Text style={{ color: '#fff', fontWeight: '800' }}>{streak(S)}</Text>
       </View>
-      <View style={{ backgroundColor: 'rgba(255,255,255,.16)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 }}>
-        <Text style={{ color: '#fff', fontWeight: '700' }}>{S.xp} pkt</Text>
+      <View style={pill}>
+        <Ionicons name="star" size={14} color="#ffc23d" />
+        <Text style={{ color: '#fff', fontWeight: '800' }}>{S.xp}</Text>
       </View>
     </View>
   );
+}
+
+/** Wczytuje głosy telefonu i ustawia ten, który wybrał użytkownik. */
+function VoiceSetup() {
+  const { S, loaded } = useProgress();
+  useEffect(() => {
+    loadVoices().catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (loaded) setVoices({ en: S.voice });
+  }, [S.voice, loaded]);
+  return null;
 }
 
 function AppTabs() {
@@ -37,12 +60,14 @@ function AppTabs() {
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: t.blue },
+        headerShadowVisible: false,
         headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: '800' },
+        headerTitleStyle: { fontFamily: 'Nunito_900Black', fontSize: 20 },
         headerRight: () => <Badges />,
         tabBarActiveTintColor: t.red,
         tabBarInactiveTintColor: t.mute,
-        tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.line },
+        tabBarLabelStyle: { fontFamily: 'Nunito_700Bold', fontSize: 12 },
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 64, paddingTop: 6 },
         sceneStyle: { backgroundColor: t.bg },
       }}
     >
@@ -50,19 +75,26 @@ function AppTabs() {
         <Tabs.Screen
           key={x.name}
           name={x.name}
-          options={{ title: x.title, headerTitle: x.name === 'index' ? 'Angielski na co dzień' : x.title, tabBarIcon: ({ color, size }) => <Ionicons name={x.icon} color={String(color)} size={size} /> }}
+          options={{
+            title: x.title,
+            headerShown: x.name !== 'index',
+            tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? x.icon : x.icon + '-outline') as Icon} color={String(color)} size={size} />,
+          }}
         />
       ))}
-      <Tabs.Screen name="words" options={{ href: null, title: 'Słówka' }} />
+      <Tabs.Screen name="words" options={{ href: null, title: 'Słownik' }} />
     </Tabs>
   );
 }
 
 export default function Layout() {
+  const [fonts] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  if (!fonts) return <View style={{ flex: 1, backgroundColor: '#1c3f94' }} />;
   return (
     <SafeAreaProvider>
       <ProgressProvider>
         <StatusBar style="light" />
+        <VoiceSetup />
         <AppTabs />
       </ProgressProvider>
     </SafeAreaProvider>

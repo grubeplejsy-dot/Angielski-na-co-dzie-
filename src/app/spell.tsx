@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { Bar, Btn, Card, CatChips, Chips, Feedback, H, P, Picture, Row, Screen, SpeakBtn, Subtitles, Tag } from '../components/ui';
+import { Pressable, TextInput, View } from 'react-native';
+import { Bar, Btn, Card, CatChips, Chips, Feedback, H, P, Picture, Row, Screen, SpeakBtn, Subtitles, Tag, Done, Text } from '../components/ui';
 import { BY } from '../data/words';
 import { say } from '../lib/speech';
 import { checkTyped, Grade, pick, Progress, shuffle } from '../lib/srs';
@@ -37,14 +37,7 @@ export default function Spell() {
   if (!w)
     return (
       <Screen>
-        <View style={{ alignItems: 'center', paddingVertical: 30, gap: 8 }}>
-          <H>Koniec pisowni</H>
-          <Text style={{ color: t.red, fontSize: 52, fontWeight: '800' }}>
-            {R.good}/{R.list.length}
-          </Text>
-          <P mute>Słowa napisane bez błędu.</P>
-        </View>
-        <Btn title="Jeszcze raz" onPress={() => set(newRound(S))} />
+        <Done title="Koniec pisowni" good={R.good} total={R.list.length} note="Słowa napisane bez błędu." onAgain={() => set(newRound(S))} />
       </Screen>
     );
 
@@ -83,7 +76,7 @@ export default function Spell() {
 
   return (
     <Screen>
-      <Bar value={R.i / R.list.length} />
+      <Bar value={R.i / R.list.length} label={`${R.i + 1}/${R.list.length}`} />
       <Chips<Mode> items={[{ id: 'tiles', name: 'Ułóż z liter' }, { id: 'type', name: 'Wpisz' }]} value={mode} onChange={setMode} />
       <CatChips />
       <Card style={{ minHeight: 180, justifyContent: 'center' }}>
@@ -108,7 +101,7 @@ export default function Spell() {
                   disabled={x.used}
                   accessibilityRole="button"
                   accessibilityLabel={'Litera ' + x.ch}
-                  style={{ width: 54, height: 54, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: R.bad === j ? t.red : t.line, backgroundColor: x.used ? t.soft : t.bg, opacity: x.used ? 0.3 : 1 }}
+                  style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 5, borderColor: R.bad === j ? t.red : t.line, backgroundColor: x.used ? t.soft : t.card, opacity: x.used ? 0.3 : 1 }}
                 >
                   <Text style={{ color: t.ink, fontSize: 24, fontWeight: '800' }}>{x.ch}</Text>
                 </Pressable>
@@ -132,7 +125,7 @@ export default function Spell() {
             autoCorrect={false}
             spellCheck={false}
             returnKeyType="done"
-            style={{ minHeight: 52, borderWidth: 2, borderColor: t.line, borderRadius: 14, paddingHorizontal: 16, fontSize: 18, color: t.ink, marginBottom: 12 }}
+            style={{ minHeight: 56, borderWidth: 2, borderColor: t.line, borderRadius: 16, paddingHorizontal: 16, fontSize: 20, color: t.ink, marginBottom: 12, backgroundColor: t.card, fontFamily: 'Nunito_700Bold' }}
           />
           <Row>
             <Btn kind="alt" title="Nie wiem" onPress={() => finish(0, '')} />

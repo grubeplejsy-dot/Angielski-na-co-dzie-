@@ -9,6 +9,7 @@ export type Progress = {
   goal: number;
   cat: string;
   lvl: Level;
+  voice?: string; // wybrany angielski głos
   t: number;
 };
 

@@ -4,15 +4,22 @@ Aplikacja na telefon (Android i iOS) do nauki angielskiego dla wszystkich poziom
 
 ## Co potrafi
 
-- **Rozmowa z lektorem.** Lektor mówi po polsku „Jak powiesz po angielsku…”, a Ty odpowiadasz głosem albo wpisujesz. Gdy odpowiedź jest zła, dostajesz podpowiedź i drugą szansę. Potem lektor pokazuje i czyta poprawną wersję, dodaje skojarzenie do zapamiętania i prosi, żeby powtórzyć. Zwroty, z którymi masz kłopot, wracają jeszcze w tej samej rozmowie i w kolejnych dniach.
+- **Rozmowa po angielsku.** Lektor zadaje pytanie po angielsku, Ty odpowiadasz po angielsku. Gdy utkniesz, tłumaczy pytanie i podpowiada początek odpowiedzi, a potem podsuwa przykładową odpowiedź do powtórzenia. W trybie „bez rąk” aplikacja sama zaczyna słuchać, gdy lektor skończy mówić.
+- **Jak to powiedzieć?** Lektor mówi po polsku „Jak powiesz po angielsku…”, a Ty odpowiadasz głosem albo wpisujesz. Gdy odpowiedź jest zła, dostajesz podpowiedź i drugą szansę. Potem lektor pokazuje i czyta poprawną wersję, dodaje skojarzenie do zapamiętania i prosi, żeby powtórzyć. Zwroty, z którymi masz kłopot, wracają jeszcze w tej samej rozmowie i w kolejnych dniach.
 - **Napisy.** Wszystko, co lektor mówi, widać na ekranie, a bieżące słowo jest podświetlone.
 - **Trzy poziomy:** Dla dzieci (z obrazkami), Początkujący, Średni.
+- **Słownik** z ponad 15 tysiącami haseł i wymową, a 6000 najczęstszych słów można się uczyć w zestawach.
 - **Fiszki** z powtórkami w odstępach (słówka, które umiesz, wracają coraz rzadziej).
 - **Quiz** z czterema odpowiedziami.
 - **Pisownia:** układanie słowa z liter (dla dzieci) albo wpisywanie.
 - **Postępy:** dzienny cel, seria dni, punkty. Zapisują się w telefonie.
 
-Treści: `src/data/words.ts` (słówka) i `src/data/phrases.ts` (zwroty do rozmowy z podpowiedziami).
+Treści: `src/data/words.ts` (słówka), `src/data/phrases.ts` (zwroty „jak powiesz po angielsku”), `src/data/questions.ts` (pytania po angielsku do rozmowy) i `src/data/dict.json` (słownik).
+
+## Źródła danych
+
+- Słownik angielsko-polski: [FreeDict English-Polish](https://github.com/freedict/fd-dictionaries/tree/master/eng-pol) (T. Piotrowski, Z. Saloni), licencja GNU FDL 1.2 lub nowsza.
+- Lista częstości słów: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (H. Dave, na podstawie napisów OpenSubtitles), licencja MIT / CC-BY-SA 4.0.
 
 ## Jak uruchomić na telefonie
 

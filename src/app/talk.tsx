@@ -1,293 +1,495 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Btn, Chips, Picture, s as ui, Subtitles } from '../components/ui';
-import { Phrase, PHRASES, PBY } from '../data/phrases';
-import { LEVELS } from '../data/words';
+import { Btn, Chips, Picture, s as ui, Subtitles, Text } from '../components/ui';
+import { PHRASES, PBY } from '../data/phrases';
+import { QBY, QUESTIONS } from '../data/questions';
 import { canListen, listen, stopListening } from '../lib/listen';
 import { matchAnswer } from '../lib/match';
 import { say, stopSpeaking } from '../lib/speech';
 import { Progress, shuffle, today } from '../lib/srs';
 import { useProgress } from '../lib/store';
-import { useTheme } from '../lib/theme';
+import { shadow, useTheme } from '../lib/theme';
 
-type Msg = { id: number; from: 'tutor' | 'me'; text: string; en?: string; img?: string; tone?: 'good' | 'mid' | 'bad' };
+type Kind = 'q' | 'p'; // q: pytania po angielsku, p: „jak powiesz po angielsku”
+type Msg = { id: number; from: 'tutor' | 'me'; text?: string; en?: string; img?: string; tone?: 'good' | 'mid' | 'bad' };
 type Mode = 'ask' | 'repeat' | 'done';
+type Line = [string, 'en' | 'pl'];
 
-/** Kolejka zwrotów: najpierw te do powtórki, potem nowe, potem reszta. */
-function buildQueue(S: Progress, topic: string): string[] {
+/** Jedno zadanie w rozmowie, wspólne dla obu trybów. */
+type Item = { id: string; ask: Omit<Msg, 'id'>[]; speech: Line[]; answers: string[]; model: string; hint: string; reask: Line[]; tip?: string; hints: string[] };
+
+function itemOf(id: string): Item {
+  if (id.startsWith('q:')) {
+    const q = QBY[id];
+    return {
+      id,
+      ask: [{ from: 'tutor', en: q.q, img: q.img }],
+      speech: [[q.q, 'en']],
+      answers: q.accept,
+      model: q.model,
+      hint: `To pytanie znaczy: „${q.pl}”. ${q.hint}`,
+      reask: [[q.q, 'en']],
+      hints: [q.model, ...q.accept.filter(a => !a.includes('*'))],
+    };
+  }
+  const p = PBY[id];
+  return {
+    id,
+    ask: [{ from: 'tutor', text: 'Jak powiesz po angielsku:', img: p.img }, { from: 'tutor', text: '„' + p.pl + '”' }],
+    speech: [['Jak powiesz po angielsku: ' + p.pl, 'pl']],
+    answers: [p.en, ...(p.alt ?? [])],
+    model: p.en,
+    hint: 'Podpowiedź: ' + p.hint,
+    reask: [],
+    tip: p.tip,
+    hints: [p.en, ...(p.alt ?? [])],
+  };
+}
+
+/** Kolejka: najpierw do powtórki, potem nowe, potem reszta. */
+function buildQueue(S: Progress, kind: Kind, topic: string): string[] {
   const t = today();
-  const list = PHRASES.filter(p => p.lvl === S.lvl && (topic === 'all' || p.topic === topic));
+  const src: { id: string; lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
+  const list = src.filter(p => p.lvl === S.lvl && (topic === 'all' || p.topic === topic));
   const due = list.filter(p => S.p[p.id] && S.p[p.id][1] <= t);
   const fresh = list.filter(p => !S.p[p.id]);
   const rest = list.filter(p => S.p[p.id] && S.p[p.id][1] > t);
-  return [...shuffle(due), ...fresh, ...shuffle(rest)].map(p => p.id);
+  return [...shuffle(due), ...shuffle(fresh), ...shuffle(rest)].map(p => p.id);
 }
 
-const answersOf = (p: Phrase) => [p.en, ...(p.alt ?? [])];
+const PRAISE = ['Great!', 'Well done!', 'Perfect!', 'Excellent!', 'Nice!'];
 
 export default function Talk() {
   const t = useTheme();
   const { S, grade } = useProgress();
+  const mic = useMemo(canListen, []);
+  const [kind, setKind] = useState<Kind>('q');
   const [topic, setTopic] = useState('all');
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [queue, setQueue] = useState<string[]>([]);
-  const [cur, setCur] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('ask');
-  const [tries, setTries] = useState(0);
   const [text, setText] = useState('');
   const [live, setLive] = useState(false);
   const [heard, setHeard] = useState('');
-  const countRef = useRef({ good: 0, all: 0 });
-  const setCount = (f: { good: number; all: number } | ((c: { good: number; all: number }) => { good: number; all: number })) => {
-    countRef.current = typeof f === 'function' ? f(countRef.current) : f;
-  };
-  const nextId = useRef(1);
+  const [auto, setAuto] = useState(true);
+  const [, bump] = useReducer((x: number) => x + 1, 0);
   const scroll = useRef<ScrollViewInstance>(null);
-  const mic = useMemo(canListen, []);
-
-  const topics = useMemo(() => {
-    const ts = [...new Set(PHRASES.filter(p => p.lvl === S.lvl).map(p => p.topic))];
-    return [{ id: 'all', name: 'Wszystkie' }, ...ts.map(x => ({ id: x, name: x }))];
-  }, [S.lvl]);
+  const nextId = useRef(1);
+  // stan rozmowy w refie, żeby asynchroniczne kroki (mówienie, słuchanie) widziały aktualne wartości
+  const G = useRef({ sess: 0, cur: null as Item | null, mode: 'ask' as Mode, tries: 0, queue: [] as string[], good: 0, all: 0, silent: 0, paused: false, listening: false, focused: true, auto: true });
+  G.current.auto = auto;
+  const SRef = useRef(S);
+  SRef.current = S;
 
   const add = (m: Omit<Msg, 'id'>) => setMsgs(ms => [...ms, { ...m, id: nextId.current++ }]);
 
-  async function ask(id: string, intro?: string) {
-    const p = PBY[id];
-    setCur(id);
-    setMode('ask');
-    setTries(0);
-    setHeard('');
-    add({ from: 'tutor', text: (intro ? intro + ' ' : '') + 'Jak powiesz po angielsku:', img: p.img });
-    add({ from: 'tutor', text: '„' + p.pl + '”' });
-    await say((intro ? intro + ' ' : '') + 'Jak powiesz po angielsku: ' + p.pl, 'pl', 1);
+  /** Mówi kolejne zdania; zwraca false, jeśli w międzyczasie rozmowa się zmieniła. */
+  async function speak(lines: Line[], sess: number) {
+    for (const [txt, lang] of lines) {
+      if (G.current.sess !== sess) return false;
+      await say(txt, lang, lang === 'pl' ? 1 : 0.9);
+    }
+    return G.current.sess === sess;
   }
 
-  function begin(tp = topic) {
+  /** Po wypowiedzi lektora: w trybie bez rąk od razu zaczynamy słuchać. */
+  function yourTurn(sess: number) {
+    const g = G.current;
+    if (g.sess !== sess || !g.auto || !mic || g.paused || !g.focused || g.mode === 'done') return;
+    setTimeout(() => G.current.sess === sess && hear(sess), 250);
+  }
+
+  async function hear(sess: number) {
+    const g = G.current;
+    if (g.listening || !g.cur) return;
+    g.listening = true;
+    setLive(true);
+    setHeard('');
+    let said = '';
+    try {
+      said = await listen(setHeard, g.cur.hints);
+    } catch {
+      g.listening = false;
+      setLive(false);
+      add({ from: 'tutor', text: 'Nie mam dostępu do mikrofonu. Zezwól na niego w ustawieniach telefonu albo wpisz odpowiedź.' });
+      g.paused = true;
+      bump();
+      return;
+    }
+    g.listening = false;
+    setLive(false);
+    setHeard('');
+    if (G.current.sess !== sess) return;
+    if (!said.trim()) {
+      g.silent++;
+      if (g.silent >= 2 || g.paused) {
+        g.paused = true;
+        if (g.silent >= 2) add({ from: 'tutor', text: 'Nic nie słyszę. Stuknij mikrofon, kiedy będziesz gotowy.' });
+        bump();
+      } else hear(sess);
+      return;
+    }
+    g.silent = 0;
+    answer(said);
+  }
+
+  async function ask(id: string, intro?: Line) {
+    const g = G.current;
+    const sess = g.sess;
+    const it = itemOf(id);
+    g.cur = it;
+    g.mode = 'ask';
+    g.tries = 0;
+    bump();
+    it.ask.forEach(add);
+    if (await speak(intro ? [intro, ...it.speech] : it.speech, sess)) yourTurn(sess);
+  }
+
+  function begin(k: Kind = kind, tp: string = topic) {
+    const g = G.current;
+    g.sess++;
     stopSpeaking();
-    const q = buildQueue(S, tp);
+    stopListening();
+    g.queue = buildQueue(SRef.current, k, tp);
+    g.good = 0;
+    g.all = 0;
+    g.silent = 0;
+    g.paused = false;
+    g.cur = null;
+    g.mode = 'ask';
     setMsgs([]);
-    setCount({ good: 0, all: 0 });
-    if (!q.length) return;
-    const [first, ...rest] = q;
-    setQueue(rest);
-    const lvl = LEVELS.find(l => l.id === S.lvl)!.name.toLowerCase();
-    ask(first, `Cześć! Ćwiczymy zwroty, poziom ${lvl}. Ja mówię po polsku, Ty odpowiadasz po angielsku.`);
+    const first = g.queue.shift();
+    if (!first) {
+      g.mode = 'done';
+      add({ from: 'tutor', text: 'Brak pytań w tym temacie.' });
+      bump();
+      return;
+    }
+    const intro: Line =
+      k === 'q'
+        ? ['Cześć! Ja pytam po angielsku, a Ty odpowiadasz po angielsku. Gdy utkniesz, pomogę.', 'pl']
+        : ['Cześć! Ja mówię po polsku, a Ty mówisz to po angielsku.', 'pl'];
+    add({ from: 'tutor', text: intro[0] });
+    ask(first, intro);
   }
 
   // nowa rozmowa przy zmianie poziomu
   useEffect(() => {
     setTopic('all');
-    begin('all');
-    return () => stopSpeaking();
+    begin(kind, 'all');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S.lvl]);
 
+  // zatrzymaj mówienie i słuchanie, gdy wychodzimy z ekranu
+  useFocusEffect(
+    useCallback(() => {
+      G.current.focused = true;
+      return () => {
+        G.current.focused = false;
+        G.current.paused = true;
+        stopSpeaking();
+        stopListening();
+      };
+    }, []),
+  );
+
   useEffect(() => {
-    const h = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60);
+    const h = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(h);
   }, [msgs, live, heard]);
 
-  function next() {
+  async function next() {
+    const g = G.current;
+    const sess = g.sess;
     stopSpeaking();
-    if (!queue.length) {
-      setMode('done');
-      setCur(null);
-      add({ from: 'tutor', text: `Koniec tej serii! Dobrze za pierwszym razem: ${countRef.current.good} z ${countRef.current.all}. Możesz zacząć od nowa albo wybrać inny temat.`, tone: 'good' });
-      say('Koniec tej serii! Świetna robota.', 'pl', 1);
+    stopListening();
+    const n = g.queue.shift();
+    if (!n) {
+      g.mode = 'done';
+      g.cur = null;
+      bump();
+      add({ from: 'tutor', text: `Koniec tej serii! Za pierwszym razem dobrze: ${g.good} z ${g.all}.`, tone: 'good' });
+      await speak([['Koniec tej serii! Świetna robota.', 'pl']], sess);
       return;
     }
-    const [n, ...rest] = queue;
-    setQueue(rest);
     ask(n);
   }
 
-  /** Ten zwrot wraca jeszcze w tej rozmowie, za kilka pytań. */
-  const again = (id: string) => setQueue(q => [...q.slice(0, 3), id, ...q.slice(3)]);
+  /** Ten punkt wraca jeszcze w tej rozmowie, za kilka pytań. */
+  const again = (id: string) => {
+    const q = G.current.queue;
+    G.current.queue = [...q.slice(0, 3), id, ...q.slice(3)];
+  };
 
-  async function reveal(p: Phrase, lead: string) {
-    setMode('repeat');
-    add({ from: 'tutor', text: lead, en: p.en, tone: 'bad' });
-    if (p.tip) add({ from: 'tutor', text: 'Jak zapamiętać: ' + p.tip });
-    add({ from: 'tutor', text: 'Powtórz za mną całe zdanie.' });
-    await say(lead, 'pl', 1);
-    await say(p.en, 'en', 0.85);
+  async function reveal(it: Item, lead: string, sess: number) {
+    G.current.mode = 'repeat';
+    bump();
+    add({ from: 'tutor', text: lead, en: it.model, tone: 'bad' });
+    if (it.tip) add({ from: 'tutor', text: 'Jak zapamiętać: ' + it.tip });
+    add({ from: 'tutor', text: 'Powtórz za mną.' });
+    if (await speak([[lead, 'pl'], [it.model, 'en'], ['Powtórz za mną.', 'pl']], sess)) yourTurn(sess);
+  }
+
+  async function firstHint(it: Item, sess: number) {
+    G.current.tries = 1;
+    bump();
+    add({ from: 'tutor', text: it.hint, tone: 'mid' });
+    add({ from: 'tutor', text: 'Spróbuj jeszcze raz.' });
+    if (await speak([[it.hint + ' Spróbuj jeszcze raz.', 'pl'], ...it.reask], sess)) yourTurn(sess);
   }
 
   async function answer(said: string) {
-    if (!cur || mode === 'done') return;
-    const p = PBY[cur];
+    const g = G.current;
+    const it = g.cur;
+    const sess = g.sess;
+    if (!it || g.mode === 'done') return;
     const clean = said.trim();
-    if (!clean) {
-      add({ from: 'tutor', text: 'Nic nie usłyszałem. Spróbuj jeszcze raz, mów głośno i wyraźnie.' });
-      return;
-    }
+    if (!clean) return;
     add({ from: 'me', text: clean });
-    const m = matchAnswer(clean, mode === 'repeat' ? [p.en] : answersOf(p));
 
-    if (mode === 'repeat') {
+    if (g.mode === 'repeat') {
+      const m = matchAnswer(clean, [it.model, ...it.answers]);
       if (m.score >= 1) {
         add({ from: 'tutor', text: 'Dobrze! Lecimy dalej.', tone: 'good' });
-        await say('Dobrze!', 'pl', 1);
-        next();
+        if (await speak([['Good!', 'en']], sess)) next();
       } else {
-        add({ from: 'tutor', text: 'Jeszcze raz, posłuchaj uważnie:', en: p.en, tone: 'mid' });
-        await say(p.en, 'en', 0.8);
+        add({ from: 'tutor', text: 'Jeszcze raz, posłuchaj uważnie:', en: it.model, tone: 'mid' });
+        if (await speak([[it.model, 'en']], sess)) yourTurn(sess);
       }
       return;
     }
 
+    const m = matchAnswer(clean, it.answers);
+    if (g.tries === 0) g.all++;
+
     if (m.score === 2) {
-      setCount(c => ({ good: c.good + (tries === 0 ? 1 : 0), all: c.all + 1 }));
-      grade(p.id, tries === 0 ? 2 : 1);
-      const praise = tries === 0 ? ['Świetnie!', 'Brawo!', 'Idealnie!', 'Super!'][Math.floor(Math.random() * 4)] : 'Tak, teraz dobrze!';
-      add({ from: 'tutor', text: praise, en: m.target, tone: 'good' });
-      if (m.target !== p.en) add({ from: 'tutor', text: 'Można też powiedzieć:', en: p.en });
-      await say(praise, 'pl', 1);
-      await say(m.target, 'en');
-      next();
+      if (g.tries === 0) g.good++;
+      grade(it.id, g.tries === 0 ? 2 : 1);
+      const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      add({ from: 'tutor', text: g.tries === 0 ? 'Świetnie!' : 'Tak, teraz dobrze!', en: praise, tone: 'good' });
+      if (!it.id.startsWith('q:') && m.target !== it.model) add({ from: 'tutor', text: 'Można też powiedzieć:', en: it.model });
+      if (it.id.startsWith('q:') && g.tries > 0) add({ from: 'tutor', text: 'Przykładowa odpowiedź:', en: it.model });
+      if (await speak([[praise, 'en']], sess)) next();
       return;
     }
 
     if (m.score === 1) {
-      setCount(c => ({ ...c, all: c.all + (tries === 0 ? 1 : 0) }));
-      grade(p.id, 1);
-      const parts: string[] = ['Prawie!'];
+      grade(it.id, 1);
+      const parts = ['Prawie!'];
       if (m.missing.length) parts.push('Zabrakło: „' + m.missing.join(' ') + '”.');
       else if (m.extra.length) parts.push('Niepotrzebne: „' + m.extra.join(' ') + '”.');
-      parts.push('Poprawnie mówimy:');
-      await reveal(p, parts.join(' '));
+      parts.push('Lepiej powiedzieć:');
+      await reveal(it, parts.join(' '), sess);
       return;
     }
 
-    if (tries === 0) {
-      setTries(1);
-      setCount(c => ({ ...c, all: c.all + 1 }));
-      add({ from: 'tutor', text: 'Nie do końca. Podpowiedź: ' + p.hint, tone: 'mid' });
-      add({ from: 'tutor', text: 'Spróbuj jeszcze raz.' });
-      await say('Nie do końca. Podpowiedź: ' + p.hint + ' Spróbuj jeszcze raz.', 'pl', 1);
+    if (g.tries === 0) {
+      await firstHint(it, sess);
       return;
     }
-    grade(p.id, 0);
-    again(p.id);
-    await reveal(p, 'Poprawnie mówimy:');
+    grade(it.id, 0);
+    again(it.id);
+    await reveal(it, 'Możesz odpowiedzieć tak:', sess);
   }
 
-  async function giveUp() {
-    if (!cur || mode !== 'ask') return;
-    const p = PBY[cur];
-    if (tries === 0) setCount(c => ({ ...c, all: c.all + 1 }));
-    grade(p.id, 0);
-    again(p.id);
-    add({ from: 'me', text: 'Nie wiem' });
-    await reveal(p, 'Nic nie szkodzi. Mówimy tak:');
-  }
-
-  async function talk() {
-    if (live) {
-      stopListening();
-      return;
-    }
+  async function dontKnow() {
+    const g = G.current;
+    const it = g.cur;
+    if (!it || g.mode !== 'ask') return;
+    stopListening();
     stopSpeaking();
-    setLive(true);
-    setHeard('');
-    try {
-      const p = cur ? PBY[cur] : null;
-      const said = await listen(setHeard, p ? answersOf(p) : []);
-      setLive(false);
-      setHeard('');
-      await answer(said);
-    } catch {
-      setLive(false);
-      add({ from: 'tutor', text: 'Nie mam dostępu do mikrofonu. Włącz go w ustawieniach telefonu albo wpisz odpowiedź.' });
+    add({ from: 'me', text: 'Nie wiem' });
+    if (g.tries === 0) {
+      g.all++;
+      await firstHint(it, g.sess);
+    } else {
+      grade(it.id, 0);
+      again(it.id);
+      await reveal(it, 'Nic nie szkodzi. Możesz powiedzieć tak:', g.sess);
     }
+  }
+
+  function tapMic() {
+    const g = G.current;
+    if (live) {
+      g.paused = true;
+      stopListening();
+      bump();
+      return;
+    }
+    g.paused = false;
+    g.silent = 0;
+    stopSpeaking();
+    hear(g.sess);
   }
 
   function send() {
     const v = text;
     setText('');
+    stopListening();
     answer(v);
   }
 
-  const p = cur ? PBY[cur] : null;
+  const g = G.current;
+  const topics = useMemo(() => {
+    const src: { lvl: string; topic: string }[] = kind === 'q' ? QUESTIONS : PHRASES;
+    const ts = [...new Set(src.filter(p => p.lvl === S.lvl).map(p => p.topic))];
+    return [{ id: 'all', name: 'Wszystkie tematy' }, ...ts.map(x => ({ id: x, name: x }))];
+  }, [S.lvl, kind]);
+
+  const MODES: [Kind, string][] = [
+    ['q', 'Pytania po angielsku'],
+    ['p', 'Jak to powiedzieć?'],
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
         <View style={[ui.wrap, { paddingTop: 10, paddingBottom: 0 }]}>
-          <Chips items={topics} value={topic} onChange={x => { setTopic(x); begin(x); }} />
-        </View>
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={[ui.wrap, { paddingTop: 4, gap: 8, paddingBottom: 16 }]}>
-          {msgs.map(m => (
-            <View key={m.id} style={{ alignSelf: m.from === 'me' ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
-              <View
-                style={{
-                  backgroundColor: m.from === 'me' ? t.blue : t.soft,
-                  borderRadius: 18,
-                  borderBottomRightRadius: m.from === 'me' ? 4 : 18,
-                  borderBottomLeftRadius: m.from === 'me' ? 18 : 4,
-                  padding: 12,
-                  borderLeftWidth: m.tone ? 4 : 0,
-                  borderLeftColor: m.tone === 'good' ? t.ok : m.tone === 'mid' ? t.warn : t.red,
-                  gap: 6,
+          <View style={{ flexDirection: 'row', backgroundColor: t.soft, borderRadius: 16, padding: 4, marginBottom: 8 }}>
+            {MODES.map(([k, l]) => (
+              <Pressable
+                key={k}
+                onPress={() => {
+                  setKind(k);
+                  setTopic('all');
+                  begin(k, 'all');
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: kind === k }}
+                style={[{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, kind === k ? [{ backgroundColor: t.card }, shadow(0.6)] : null]}
               >
-                {m.img ? <Picture img={m.img} size={56} /> : null}
-                <Text style={{ color: m.from === 'me' ? '#fff' : t.ink, fontSize: 17, lineHeight: 24 }}>{m.text}</Text>
-                {m.en ? (
-                  <Pressable onPress={() => say(m.en!, 'en')} accessibilityRole="button" accessibilityLabel={'Posłuchaj: ' + m.en} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="volume-high" size={20} color={t.red} />
-                    <Text style={{ color: t.ink, fontSize: 20, fontWeight: '800', flexShrink: 1 }}>{m.en}</Text>
-                  </Pressable>
+                <Text style={{ color: kind === k ? t.ink : t.mute, fontWeight: '800', fontSize: 15 }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Chips
+            items={topics}
+            value={topic}
+            onChange={x => {
+              setTopic(x);
+              begin(kind, x);
+            }}
+          />
+        </View>
+
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={[ui.wrap, { paddingTop: 2, gap: 8, paddingBottom: 16 }]}>
+          {msgs.map(m => {
+            const me = m.from === 'me';
+            return (
+              <View key={m.id} style={{ flexDirection: 'row', alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '90%', gap: 8, alignItems: 'flex-end' }}>
+                {!me ? (
+                  <View style={[ui.round, { width: 34, height: 34, backgroundColor: t.blue }]}>
+                    <Ionicons name="school" size={18} color="#fff" />
+                  </View>
                 ) : null}
+                <View
+                  style={[
+                    {
+                      backgroundColor: me ? t.blue : m.tone === 'good' ? t.mint : m.tone === 'mid' ? t.sand : m.tone === 'bad' ? t.rose : t.card,
+                      borderRadius: 20,
+                      borderBottomRightRadius: me ? 6 : 20,
+                      borderBottomLeftRadius: me ? 20 : 6,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      gap: 6,
+                      flexShrink: 1,
+                    },
+                    me ? null : shadow(0.5),
+                  ]}
+                >
+                  {m.img ? <Picture img={m.img} size={54} /> : null}
+                  {m.text ? <Text style={{ color: me ? '#fff' : t.ink, fontSize: 17, lineHeight: 24 }}>{m.text}</Text> : null}
+                  {m.en ? (
+                    <Pressable onPress={() => say(m.en!, 'en')} accessibilityRole="button" accessibilityLabel={'Posłuchaj: ' + m.en} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name="volume-high" size={20} color={t.red} />
+                      <Text style={{ color: t.ink, fontSize: 21, fontWeight: '900', flexShrink: 1, lineHeight: 27 }}>{m.en}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
           {live ? (
-            <View style={{ alignSelf: 'flex-end', backgroundColor: t.soft, borderRadius: 18, padding: 12, maxWidth: '88%' }}>
-              <Text style={{ color: t.mute, fontSize: 17 }}>{heard || 'Słucham…'}</Text>
+            <View style={{ alignSelf: 'flex-end', backgroundColor: t.soft, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '88%', flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Ionicons name="mic" size={18} color={t.red} />
+              <Text style={{ color: t.mute, fontSize: 17, flexShrink: 1 }}>{heard || 'Słucham…'}</Text>
             </View>
           ) : null}
-          {!msgs.length ? <Text style={{ color: t.mute, fontSize: 16 }}>Brak zwrotów w tym temacie.</Text> : null}
         </ScrollView>
 
-        <View style={[ui.wrap, { paddingTop: 8, paddingBottom: 10, borderTopWidth: 1, borderTopColor: t.line }]}>
-          <Subtitles />
-          {mode === 'done' || !p ? (
-            <Btn icon="refresh" title="Zacznij nową rozmowę" onPress={() => begin()} />
-          ) : (
-            <>
-              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  onSubmitEditing={send}
-                  placeholder={mic ? 'Powiedz albo wpisz po angielsku' : 'Wpisz po angielsku'}
-                  placeholderTextColor={t.mute}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="send"
-                  style={{ flex: 1, minHeight: 48, borderWidth: 2, borderColor: t.line, borderRadius: 14, paddingHorizontal: 14, fontSize: 17, color: t.ink, backgroundColor: t.bg }}
-                />
-                {text.trim() ? (
-                  <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="Wyślij" style={[ui.round, { width: 52, height: 52, backgroundColor: t.blue }]}>
-                    <Ionicons name="send" size={22} color="#fff" />
-                  </Pressable>
-                ) : mic ? (
-                  <Pressable onPress={talk} accessibilityRole="button" accessibilityLabel={live ? 'Zakończ mówienie' : 'Mów'} style={[ui.round, { width: 60, height: 60, backgroundColor: live ? t.ink : t.red }]}>
-                    <Ionicons name={live ? 'stop' : 'mic'} size={28} color={live ? t.bg : '#fff'} />
-                  </Pressable>
-                ) : null}
-              </View>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                {mode === 'ask' ? <Btn kind="alt" title="Nie wiem" onPress={giveUp} style={{ minHeight: 44 }} /> : <Btn kind="alt" title="Pomiń" onPress={next} style={{ minHeight: 44 }} />}
-                <Btn kind="alt" icon="volume-high" title={mode === 'ask' ? 'Powtórz pytanie' : 'Posłuchaj'} onPress={() => (mode === 'ask' ? say('Jak powiesz po angielsku: ' + p.pl, 'pl', 1) : say(p.en, 'en', 0.8))} style={{ minHeight: 44 }} />
-              </View>
-              {!mic ? <Text style={{ color: t.mute, fontSize: 13, marginTop: 8 }}>Mówienie do mikrofonu działa w zainstalowanej wersji aplikacji. W Expo Go wpisuj odpowiedzi.</Text> : null}
-            </>
-          )}
+        <View style={[{ backgroundColor: t.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 12, paddingBottom: 12 }, shadow(2)]}>
+          <View style={[ui.wrap, { paddingTop: 0 }]}>
+            <Subtitles />
+            {g.mode === 'done' || !g.cur ? (
+              <Btn icon="refresh" title="Zacznij nową rozmowę" onPress={() => begin()} />
+            ) : (
+              <>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <TextInput
+                    value={text}
+                    onChangeText={setText}
+                    onFocus={() => {
+                      G.current.paused = true;
+                      stopListening();
+                    }}
+                    onSubmitEditing={send}
+                    placeholder={mic ? 'Mów albo wpisz po angielsku' : 'Wpisz po angielsku'}
+                    placeholderTextColor={t.mute}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="send"
+                    style={{ flex: 1, minHeight: 50, borderRadius: 16, paddingHorizontal: 16, fontSize: 17, color: t.ink, backgroundColor: t.soft, fontFamily: 'Nunito_600SemiBold' }}
+                  />
+                  {text.trim() ? (
+                    <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="Wyślij" style={[ui.round, { width: 54, height: 54, backgroundColor: t.blue }]}>
+                      <Ionicons name="send" size={22} color="#fff" />
+                    </Pressable>
+                  ) : mic ? (
+                    <Pressable onPress={tapMic} accessibilityRole="button" accessibilityLabel={live ? 'Przestań słuchać' : 'Mów'} style={({ pressed }) => [ui.round, shadow(1.5), { width: 64, height: 64, backgroundColor: live ? t.ink : t.red, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+                      <Ionicons name={live ? 'stop' : 'mic'} size={30} color={live ? t.bg : '#fff'} />
+                    </Pressable>
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  {g.mode === 'ask' ? (
+                    <Btn kind="alt" icon="help-buoy-outline" title={g.tries ? 'Pokaż odpowiedź' : 'Podpowiedz'} onPress={dontKnow} style={{ minHeight: 46 }} />
+                  ) : (
+                    <Btn kind="alt" icon="play-skip-forward-outline" title="Dalej" onPress={next} style={{ minHeight: 46 }} />
+                  )}
+                  <Btn
+                    kind="alt"
+                    icon="volume-high-outline"
+                    title="Powtórz"
+                    onPress={() => {
+                      const it = g.cur!;
+                      stopListening();
+                      speak(g.mode === 'ask' ? (it.reask.length ? it.reask : it.speech) : [[it.model, 'en']], g.sess).then(ok => ok && yourTurn(g.sess));
+                    }}
+                    style={{ minHeight: 46 }}
+                  />
+                </View>
+                {mic ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 10 }}>
+                    <Text style={{ color: t.mute, fontSize: 14, flexShrink: 1 }}>{auto ? 'Bez rąk: słucham sam, gdy lektor skończy' : 'Bez rąk wyłączone: stukaj mikrofon'}</Text>
+                    <Switch
+                      value={auto}
+                      onValueChange={v => {
+                        setAuto(v);
+                        G.current.auto = v;
+                        if (v) G.current.paused = false;
+                        else stopListening();
+                      }}
+                      trackColor={{ true: t.ok, false: t.line }}
+                    />
+                  </View>
+                ) : (
+                  <Text style={{ color: t.mute, fontSize: 13, marginTop: 8 }}>Mikrofon nie jest dostępny na tym telefonie, więc wpisuj odpowiedzi.</Text>
+                )}
+              </>
+            )}
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Bar, Btn, Card, CatChips, H, P, Picture, Row, Screen, SpeakBtn, Subtitles, Tag } from '../components/ui';
+import { View } from 'react-native';
+import { Bar, Btn, Card, CatChips, H, P, Picture, Row, Screen, SpeakBtn, Subtitles, Tag, Done, Text } from '../components/ui';
 import { BY } from '../data/words';
 import { say } from '../lib/speech';
 import { dueList, Grade, today } from '../lib/srs';
@@ -48,14 +48,7 @@ export default function Cards() {
   if (round.i >= round.q.length)
     return (
       <Screen>
-        <View style={{ alignItems: 'center', paddingVertical: 30, gap: 8 }}>
-          <H>Koniec fiszek</H>
-          <Text style={{ color: t.red, fontSize: 52, fontWeight: '800' }}>
-            {round.good}/{round.total}
-          </Text>
-          <P mute>Odpowiedzi „umiem” w tej rundzie.</P>
-        </View>
-        <Btn title="Jeszcze raz" onPress={() => setKey('')} />
+        <Done title="Koniec fiszek" good={round.good} total={round.total} note="Tyle razy odpowiedziałeś „umiem”." onAgain={() => setKey('')} />
       </Screen>
     );
 
@@ -75,22 +68,21 @@ export default function Cards() {
 
   return (
     <Screen>
-      <Bar value={round.i / round.q.length} />
-      <P mute style={{ marginBottom: 10 }}>
-        Fiszka {round.i + 1} z {round.q.length}
-      </P>
-      <Card style={{ minHeight: 300, justifyContent: 'center' }}>
-        <Tag text={isNew ? 'Nowe słówko' : w.cat} />
+      <Bar value={round.i / round.q.length} label={`${round.i + 1}/${round.q.length}`} />
+      <Card style={{ minHeight: 320, justifyContent: 'center', borderRadius: 30 }}>
+        <Tag text={isNew ? 'Nowe słówko' : w.cat} color={isNew ? t.sand : t.sky} />
         <Picture img={w.img} size={w.lvl === 'kids' ? 96 : 64} />
-        <Text style={{ color: t.ink, fontSize: 40, fontWeight: '800', textAlign: 'center' }}>{w.en}</Text>
+        <Text style={{ color: t.ink, fontSize: 42, fontWeight: '900', textAlign: 'center' }}>{w.en}</Text>
         <SpeakBtn text={w.en} />
         {round.show ? (
           <>
             <Text style={{ color: t.red, fontSize: 24, fontWeight: '700', textAlign: 'center' }}>{w.pl}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ color: t.mute, fontSize: 17, flexShrink: 1, textAlign: 'center' }}>„{w.ex}”</Text>
-              <SpeakBtn text={w.ex} small />
-            </View>
+            {w.ex ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ color: t.mute, fontSize: 17, flexShrink: 1, textAlign: 'center' }}>„{w.ex}”</Text>
+                <SpeakBtn text={w.ex} small />
+              </View>
+            ) : null}
           </>
         ) : (
           <P mute>Pomyśl, co to znaczy, i odkryj odpowiedź.</P>

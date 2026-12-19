@@ -1,6 +1,14 @@
 export type Level = 'kids' | 'start' | 'mid';
 export type Word = { id: string; en: string; pl: string; ex: string; cat: string; lvl: Level; img?: string };
 
+/**
+ * Słownik angielsko-polski: [angielski, tłumaczenia oddzielone „; ”, wymowa IPA, miejsce na liście częstości (0 = rzadkie)].
+ * Źródło: FreeDict English-Polish (Piotrowski i Saloni), licencja GNU GFDL; częstość: FrequencyWords (napisy filmowe).
+ */
+export type DictRow = [string, string, string, number];
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+export const DICT: DictRow[] = require('./dict.json');
+
 const RAW_START: Omit<Word, 'id' | 'lvl'>[] = [
  {
   "en": "hello",
@@ -967,7 +975,23 @@ const IMG: Record<string, string> = {"red": "🍎", "blue": "🔵", "green": "�
 const tag = (lvl: Level, list: Omit<Word, 'id' | 'lvl'>[]): Word[] =>
   list.map(w => ({ ...w, lvl, id: lvl + ':' + slug(w.en), img: lvl === 'mid' ? undefined : IMG[w.en] }));
 
-export const WORDS: Word[] = [...tag('kids', RAW_KIDS), ...tag('start', RAW_START), ...tag('mid', RAW_MID)];
+const CURATED: Word[] = [...tag('kids', RAW_KIDS), ...tag('start', RAW_START), ...tag('mid', RAW_MID)];
+
+/** Najczęstsze słowa ze słownika jako zestawy do nauki: 1–2000 dla początkujących, 2001–6000 dla średnich. */
+function fromDict(): Word[] {
+  const have = new Set(CURATED.map(w => w.en.toLowerCase()));
+  const out: Word[] = [];
+  for (const [en, tr, , r] of DICT) {
+    if (!r || r > 6000 || have.has(en.toLowerCase())) continue;
+    const lvl: Level = r <= 2000 ? 'start' : 'mid';
+    const size = lvl === 'start' ? 250 : 500;
+    const from = lvl === 'start' ? Math.floor((r - 1) / size) * size + 1 : 2000 + Math.floor((r - 2001) / size) * size + 1;
+    out.push({ id: 'd:' + en.toLowerCase(), en, pl: tr.split('; ').slice(0, 2).join(', '), ex: '', cat: `Najczęstsze ${from}–${from + size - 1}`, lvl });
+  }
+  return out;
+}
+
+export const WORDS: Word[] = [...CURATED, ...fromDict()];
 export const BY: Record<string, Word> = Object.fromEntries(WORDS.map(w => [w.id, w]));
 export const catsFor = (lvl: Level): string[] => [...new Set(WORDS.filter(w => w.lvl === lvl).map(w => w.cat))];
 

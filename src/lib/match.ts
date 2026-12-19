@@ -18,15 +18,24 @@ export function words(s: string): string[] {
   return t.replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').split(/\s+/).filter(Boolean);
 }
 
-/** Odległość edycyjna na słowach, z tolerancją drobnych literówek w słowie. */
+const same = (x: string, y: string) => (x === y ? 0 : y.length > 4 && lev(x, y) <= 1 ? 0.25 : 1);
+
+/**
+ * Odległość edycyjna na słowach, z tolerancją literówek.
+ * Słowo „*” we wzorcu pasuje do jednego lub więcej dowolnych słów (np. imienia).
+ */
 function wordDist(a: string[], b: string[]) {
-  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  const INF = 1e9;
+  const d: number[][] = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(INF));
+  d[0][0] = 0;
+  for (let i = 1; i <= a.length; i++) d[i][0] = i;
+  for (let j = 1; j <= b.length; j++) d[0][j] = b[j - 1] === '*' ? INF : (d[0][j - 1] === INF ? j : d[0][j - 1] + 1);
+  for (let j = 1; j <= b.length; j++) if (b[j - 1] !== '*') d[0][j] = j - b.slice(0, j).filter(w => w === '*').length;
   for (let i = 1; i <= a.length; i++)
     for (let j = 1; j <= b.length; j++) {
-      const x = a[i - 1], y = b[j - 1];
-      const same = x === y ? 0 : y.length > 4 && lev(x, y) <= 1 ? 0.25 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + same);
+      const y = b[j - 1];
+      if (y === '*') d[i][j] = Math.min(d[i - 1][j - 1], d[i - 1][j], d[i][j - 1] + 1);
+      else d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + same(a[i - 1], y));
     }
   return d[a.length][b.length];
 }
@@ -42,17 +51,19 @@ export function matchAnswer(said: string, answers: string[]): Match {
   const s = words(said);
   let best: Match = { score: 0, target: answers[0], missing: [], extra: [] };
   let bestRatio = Infinity;
+  if (!s.length) return best;
   for (const a of answers) {
-    const t = words(a);
-    const ratio = wordDist(s, t) / Math.max(1, t.length);
+    const t = a.trim() === '*' ? ['*'] : words(a.replace(/\*/g, ' zzstarzz ')).map(w => (w === 'zzstarzz' ? '*' : w));
+    const fixed = t.filter(w => w !== '*');
+    const ratio = wordDist(s, t) / Math.max(1, fixed.length);
     if (ratio < bestRatio) {
       bestRatio = ratio;
-      const sSet = new Set(s), tSet = new Set(t);
+      const sSet = new Set(s), tSet = new Set(fixed);
       best = {
         score: ratio < 0.13 ? 2 : ratio <= 0.34 ? 1 : 0,
         target: a,
-        missing: t.filter(w => !sSet.has(w)),
-        extra: s.filter(w => !tSet.has(w)),
+        missing: fixed.filter(w => !sSet.has(w)),
+        extra: t.includes('*') ? [] : s.filter(w => !tSet.has(w)),
       };
     }
   }
