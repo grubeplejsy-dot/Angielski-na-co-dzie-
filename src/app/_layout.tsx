@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlobalCrash } from '../components/Crash';
 import { Text } from '../components/Text';
 import { askPermission, planReminders } from '../lib/reminders';
 import { loadVoices, setVoices } from '../lib/speech';
@@ -134,6 +135,7 @@ export default function Layout() {
   const [fonts] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   if (!fonts) return <View style={{ flex: 1, backgroundColor: '#1c3f94' }} />;
   return (
+    <GlobalCrash>
     <SafeAreaProvider>
       <ProgressProvider>
         <StatusBar style="light" />
@@ -143,5 +145,6 @@ export default function Layout() {
         <AppTabs />
       </ProgressProvider>
     </SafeAreaProvider>
+    </GlobalCrash>
   );
 }
