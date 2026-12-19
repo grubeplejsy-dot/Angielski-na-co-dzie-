@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
+import { AskAi } from '../components/AskAi';
 import { Btn, Card, Chips, H, IconName, P, s as ui, Text } from '../components/ui';
 import { DICT, LEVELS, WORDS } from '../data/words';
 import { loadVoices, say, VoiceInfo } from '../lib/speech';
@@ -113,7 +114,15 @@ export default function Home() {
           <Tile icon="book" title="Słownik" sub={`${DICT.length.toLocaleString('pl-PL')} haseł`} bg={t.rose} fg={t.red} onPress={() => router.navigate('/words')} />
         </View>
 
-        <H size={20} style={{ marginTop: 26 }}>Twój poziom</H>
+        <Card style={{ alignItems: 'stretch', marginTop: 16, gap: 8 }}>
+          <Text style={{ color: t.ink, fontSize: 17, fontWeight: '900' }}>Nie wiesz, jak coś powiedzieć?</Text>
+          <Text style={{ color: t.mute, fontSize: 15 }}>Zapytaj darmowy czat AI o słowo, zwrot albo gramatykę. Odpowie po polsku.</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <AskAi question="Uczę się angielskiego. Jak powiedzieć po angielsku: " label="Zapytaj AI" />
+          </View>
+        </Card>
+
+        <H size={20} style={{ marginTop: 10 }}>Twój poziom</H>
         <View style={{ gap: 10 }}>
           {LEVELS.map(l => {
             const on = l.id === S.lvl;

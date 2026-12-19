@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { prepareTranslator, translate, translatorAvailable, translatorReady } from '../../modules/ml-translate/src';
+import { AskAi } from '../components/AskAi';
 import { s as ui, Text } from '../components/ui';
 import { canListen, listen, stopListening } from '../lib/listen';
 import { say, stopSpeaking } from '../lib/speech';
@@ -211,6 +212,11 @@ export default function Translator() {
                   <Ionicons name="volume-high" size={22} color={me ? t.red : t.blue} style={{ marginTop: 3 }} />
                   <Text style={{ color: t.ink, fontSize: 22, fontWeight: '900', lineHeight: 29, flexShrink: 1 }}>{e.out}</Text>
                 </Pressable>
+                {e.id === items[items.length - 1]?.id ? (
+                  <View style={{ flexDirection: 'row' }}>
+                    <AskAi compact label="Wyjaśnij (AI)" question={e.from === 'pl' ? `Chcę powiedzieć po angielsku: "${e.said}". Tłumacz podał: "${e.out}". Czy to brzmi naturalnie? Wyjaśnij po polsku i podaj lepsze lub prostsze wersje.` : `Ktoś powiedział mi po angielsku: "${e.said}". Tłumacz podał: "${e.out}". Wyjaśnij po polsku dokładnie, co to znaczy, i jak mogę odpowiedzieć po angielsku.`} />
+                  </View>
+                ) : null}
               </View>
             );
           })}

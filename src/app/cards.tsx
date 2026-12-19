@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Bar, Btn, Card, CatChips, H, P, Picture, Row, Screen, SpeakBtn, Subtitles, Tag, Done, Text } from '../components/ui';
+import { AskAi } from '../components/AskAi';
 import { BY } from '../data/words';
 import { say } from '../lib/speech';
 import { dueList, Grade, today } from '../lib/srs';
@@ -95,6 +96,11 @@ export default function Cards() {
           <Btn kind="warn" title="Trudne" onPress={() => rate(1)} />
           <Btn kind="ok" title="Umiem" onPress={() => rate(2)} />
         </Row>
+      ) : null}
+      {round.show ? (
+        <View style={{ flexDirection: 'row', marginTop: 10 }}>
+          <AskAi question={`Uczę się angielskiego. Wyjaśnij po polsku słowo "${w.en}" (${w.pl}): jak się je wymawia, kiedy go używać, podaj 3 przykładowe zdania z tłumaczeniem i sposób na zapamiętanie.`} label="Wyjaśnij to słowo (AI)" />
+        </View>
       ) : (
         <Btn
           kind="alt"

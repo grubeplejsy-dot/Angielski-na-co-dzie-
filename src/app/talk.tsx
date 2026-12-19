@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AskAi } from '../components/AskAi';
 import { Btn, Chips, Picture, s as ui, Subtitles, Text } from '../components/ui';
 import { PHRASES, PBY } from '../data/phrases';
 import { QBY, QUESTIONS } from '../data/questions';
@@ -58,6 +59,16 @@ function buildQueue(S: Progress, kind: Kind, topic: string): string[] {
   const fresh = list.filter(p => !S.p[p.id]);
   const rest = list.filter(p => S.p[p.id] && S.p[p.id][1] > t);
   return [...shuffle(due), ...shuffle(fresh), ...shuffle(rest)].map(p => p.id);
+}
+
+/** Gotowe pytanie do czatu AI o bieżące zadanie. */
+function aiQuestion(it: Item): string {
+  if (it.id.startsWith('q:')) {
+    const q = QBY[it.id];
+    return `Uczę się angielskiego. Ktoś zapytał mnie: "${q.q}". Wyjaśnij po polsku, co znaczy to pytanie i jak mogę na nie odpowiedzieć. Podaj 3 proste, naturalne odpowiedzi z tłumaczeniem.`;
+  }
+  const p = PBY[it.id];
+  return `Uczę się angielskiego. Jak powiedzieć po angielsku "${p.pl}"? Znam wersję "${p.en}". Wyjaśnij po polsku, kiedy się jej używa, podaj inne naturalne sposoby i 3 przykłady.`;
 }
 
 const PRAISE = ['Great!', 'Well done!', 'Perfect!', 'Excellent!', 'Nice!'];
@@ -469,6 +480,9 @@ export default function Talk() {
                     }}
                     style={{ minHeight: 46 }}
                   />
+                </View>
+                <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                  <AskAi question={aiQuestion(g.cur)} label="Nie rozumiem, zapytaj AI" />
                 </View>
                 {mic ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 10 }}>
